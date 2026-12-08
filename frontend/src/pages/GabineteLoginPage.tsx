@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { Alert, Button, Card, CardHeader, Field, Input, Spinner } from '../components/ui'
@@ -28,14 +28,14 @@ export function GabineteLoginPage() {
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
       <Card>
-        <CardHeader title="Acesso do Gabinete" subtitle="Entre com suas credenciais de gestor" />
+        <CardHeader title="Acesso do Gabinete" subtitle="Entre com suas credenciais de gestor/administrador" />
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 p-5">
           <Field label="E-mail">
             <Input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="gestor@municipio.gov.br"
+              placeholder="admin@olagestorpb.com.br"
               autoComplete="email"
               required
             />
@@ -45,12 +45,15 @@ export function GabineteLoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder="Digite sua senha"
               autoComplete="current-password"
               required
             />
           </Field>
           {error && <Alert tone="error">{error}</Alert>}
+          <p className="text-xs text-slate-500">
+            Use a conta de administrador (seed) ou um usuário gestor cadastrado. Após entrar, o administrador pode cadastrar prefeituras/gestores no painel.
+          </p>
           <Button type="submit" loading={loading} className="w-full">
             Entrar
           </Button>
