@@ -1,7 +1,7 @@
-'use strict';
+﻿'use strict';
 // Build determinístico para deploy (mesmo padrão do Portal dos Animais).
-// 1. Compila o backend (tsc) → dist/
-// 2. Builda o frontend (vite) → frontend/dist
+// 1. Compila o backend (tsc) -> dist/
+// 2. Builda o frontend (vite) -> frontend/dist
 // 3. Copia o frontend buildado para dist/public (dentro do dist publicável pelo painel)
 const { execSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -11,6 +11,7 @@ const root = path.resolve(__dirname, '..');
 const frontendDist = path.join(root, 'frontend', 'dist');
 const backendDist = path.join(root, 'dist');
 const publicDir = path.join(backendDist, 'public');
+const tscBin = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
 
 function run(cmd, cwd) {
   console.log(`\n> ${cmd}  (cwd: ${path.relative(root, cwd) || '.'})`);
@@ -35,7 +36,7 @@ function rmrf(p) {
 }
 
 // 1. Backend
-run('tsc', root);
+run(`node "${tscBin}" -p tsconfig.json`, root);
 
 // 2. Frontend (vite build no diretório frontend)
 if (!fs.existsSync(path.join(root, 'frontend', 'node_modules'))) {
