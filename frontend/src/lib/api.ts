@@ -9,6 +9,7 @@ import type {
   EvaluationListResponse,
   EvaluationStats,
   Municipality,
+  MunicipalityResolveResponse,
   Secretary,
   State,
   StateWithDetails,
@@ -68,6 +69,8 @@ export const api = {
     request<{ state: State; municipalities: Municipality[] }>(`/states/${stateCode}/municipalities`),
   getSecretaries: (stateCode: string) =>
     request<{ state: State; secretaries: Secretary[] }>(`/states/${stateCode}/secretaries`),
+  resolveMunicipality: (slug: string) =>
+    request<MunicipalityResolveResponse>(`/municipalities/resolve/${encodeURIComponent(slug)}`),
 
   // Avaliação
   createEvaluation: (input: CreateEvaluationInput) =>

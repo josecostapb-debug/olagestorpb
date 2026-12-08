@@ -17,6 +17,8 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/avaliar" element={<EvaluatePage />} />
         <Route path="/painel/login" element={<GabineteLoginPage />} />
+        {/* URL direta por município (ex.: /campina-grande) para QR Code */}
+        <Route path="/:municipalitySlug" element={<EvaluatePage />} />
       </Route>
 
       <Route path="/painel" element={<GabineteDashboardPage />} />

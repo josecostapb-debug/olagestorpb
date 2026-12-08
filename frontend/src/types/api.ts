@@ -16,6 +16,11 @@ export interface Municipality {
   slug: string
 }
 
+export interface MunicipalityResolveResponse {
+  municipality: Municipality
+  state: State
+}
+
 export interface Secretary {
   id: string
   name: string

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+﻿import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import type { Municipality, Secretary, State, StateWithDetails } from '../types/api'
 import { Alert, Button, Card, CardHeader, Field, Input, Select, Textarea, Spinner } from '../components/ui'
@@ -17,6 +17,8 @@ interface MetaState {
 
 export function EvaluatePage() {
   const [params] = useSearchParams()
+  const { municipalitySlug: municipalitySlugParam } = useParams<{ municipalitySlug?: string }>()
+
   const [meta, setMeta] = useState<MetaState | null>(null)
   const [loadingMeta, setLoadingMeta] = useState(true)
 
@@ -29,28 +31,21 @@ export function EvaluatePage() {
   }, [])
 
   const initialStateCode = params.get('state')
-  const initialMunicipality = params.get('municipality')
-  const initialScope = params.get('scope') === 'ESTADO' ? 'ESTADO' : 'MUNICIPIO'
+  const initialMunicipalitySlug = (municipalitySlugParam ?? params.get('municipality') ?? '').trim().toLowerCase() || null
+  const initialScope = params.get('scope') === 'ESTADO' && !municipalitySlugParam ? 'ESTADO' : 'MUNICIPIO'
 
   const metadata = useMemo(() => meta ?? { states: [] }, [meta])
 
   const initialState = metadata.states.find((s) => s.code === initialStateCode?.toUpperCase()) ?? null
-  const initialMunicipalityObj =
-    initialState && initialMunicipality
-      ? ({ id: initialMunicipality, name: '', slug: initialMunicipality } as Municipality)
-      : null
-
-  const hasTarget = Boolean(initialState && (initialScope === 'ESTADO' || initialMunicipalityObj))
+  const hasTarget = Boolean(initialState && (initialScope === 'ESTADO' || initialMunicipalitySlug))
 
   const [step, setStep] = useState<Step>(hasTarget ? 'identity' : 'target')
-
   const [state, setState] = useState<State | null>(initialState)
   const [municipalityList, setMunicipalityList] = useState<Municipality[]>([])
-  const [municipality, setMunicipality] = useState<Municipality | null>(initialMunicipalityObj)
+  const [municipality, setMunicipality] = useState<Municipality | null>(null)
   const [municipalitySearch, setMunicipalitySearch] = useState('')
   const [secretaries, setSecretaries] = useState<Secretary[]>([])
   const [scope, setScope] = useState<'MUNICIPIO' | 'ESTADO'>(initialScope)
-
   const [secretary, setSecretary] = useState<string>('')
   const [form, setForm] = useState({
     citizenName: '',
@@ -64,19 +59,69 @@ export function EvaluatePage() {
   })
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [resolvingMunicipality, setResolvingMunicipality] = useState(false)
+
+  // Resolve /:municipalitySlug (URL direta para QR Code)
+  useEffect(() => {
+    if (!municipalitySlugParam) return
+    let cancelled = false
+    setResolvingMunicipality(true)
+    setError(null)
+    api
+      .resolveMunicipality(municipalitySlugParam)
+      .then((res) => {
+        if (cancelled) return
+        setState(res.state)
+        setMunicipality(res.municipality)
+        setScope('MUNICIPIO')
+        setStep('identity')
+      })
+      .catch((e: Error) => {
+        if (cancelled) return
+        setError(e.message || 'Município não encontrado. Selecione manualmente abaixo.')
+        setStep('target')
+      })
+      .finally(() => {
+        if (!cancelled) setResolvingMunicipality(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [municipalitySlugParam])
+
+  // Fallback: quando vier por query ?state=&municipality=, define alvo inicial após meta carregar
+  useEffect(() => {
+    if (municipalitySlugParam) return
+    if (!metadata.states.length) return
+    if (initialState && !state) setState(initialState)
+  }, [metadata.states, initialState, state, municipalitySlugParam])
 
   useEffect(() => {
     if (!state) return
-    setMunicipality(null)
+    if (!municipalitySlugParam) {
+      // Só limpa município em seleção manual (não na URL direta)
+      setMunicipality((prev) => (prev && prev.slug === initialMunicipalitySlug ? prev : prev))
+    }
     api
       .getMunicipalities(state.code)
-      .then((res) => setMunicipalityList(res.municipalities))
+      .then((res) => {
+        setMunicipalityList(res.municipalities)
+        // Se veio por query param (?municipality=slug), resolve pelo nome/slug na lista
+        if (!municipalitySlugParam && initialMunicipalitySlug) {
+          const found = res.municipalities.find((m) => m.slug === initialMunicipalitySlug)
+          if (found) {
+            setMunicipality(found)
+            setScope('MUNICIPIO')
+            setStep('identity')
+          }
+        }
+      })
       .catch(() => setMunicipalityList([]))
     api
       .getSecretaries(state.code)
       .then((res) => setSecretaries(res.secretaries))
       .catch(() => setSecretaries([]))
-  }, [state])
+  }, [state, municipalitySlugParam, initialMunicipalitySlug])
 
   const filteredMunicipalities = useMemo(() => {
     const q = municipalitySearch.trim().toLowerCase()
@@ -130,7 +175,7 @@ export function EvaluatePage() {
     }
   }
 
-  if (loadingMeta) {
+  if (loadingMeta || resolvingMunicipality) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <Spinner className="h-8 w-8 text-primary-600" />
@@ -160,12 +205,21 @@ export function EvaluatePage() {
     )
   }
 
+  const canChangeTarget = !municipalitySlugParam
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-extrabold text-slate-900">Avaliação de Gestão</h1>
         <p className="mt-1 text-sm text-slate-500">Suas respostas são anônimas e vão direto para a ouvidoria.</p>
+        {municipality && scope === 'MUNICIPIO' && (
+          <p className="mt-2 inline-flex rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700">
+            Município: {municipality.name} ({state?.code})
+          </p>
+        )}
       </div>
+
+      {error && step !== 'details' && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
 
       {/* Passo 0: alvo */}
       {step === 'target' && (
@@ -177,7 +231,8 @@ export function EvaluatePage() {
                 value={state?.id ?? ''}
                 onChange={(e) => {
                   const s = metadata.states.find((x) => x.id === e.target.value) ?? null
-                  setState(s as State & StateWithDetails)
+                  setState(s as (State & StateWithDetails) | null)
+                  setMunicipality(null)
                 }}
               >
                 <option value="">Selecione...</option>
@@ -227,9 +282,11 @@ export function EvaluatePage() {
           <CardHeader
             title={scope === 'ESTADO' ? `Governo do Estado (${state.name})` : municipality?.name ?? 'Município'}
             action={
-              <button type="button" onClick={() => setStep('target')} className="text-xs font-semibold text-primary-600 hover:underline">
-                Trocar
-              </button>
+              canChangeTarget ? (
+                <button type="button" onClick={() => setStep('target')} className="text-xs font-semibold text-primary-600 hover:underline">
+                  Trocar
+                </button>
+              ) : undefined
             }
           />
           <div className="space-y-4 p-5">

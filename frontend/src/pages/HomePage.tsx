@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import type { Municipality, State, StateWithDetails } from '../types/api'
@@ -22,21 +22,21 @@ export function HomePage() {
       <section className="bg-gradient-to-br from-primary-700 via-primary-600 to-primary-800 text-white">
         <div className="mx-auto max-w-6xl px-4 py-16 text-center">
           <Badge tone="info" className="!bg-white/15 !text-primary-100">
-            Canal oficial de participação cidadã
+            Canal oficial de participaÃ§Ã£o cidadÃ£
           </Badge>
           <h1 className="mt-4 text-4xl font-black leading-tight sm:text-5xl">
-            Avalie a gestão do seu município
+            Avalie a gestÃ£o do seu municÃ­pio
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-lg text-white/85">
-            O OLAGESTOR360 é a ouvidoria digital que leva a sua opinião até a gestão pública.
-            Poucos minutos e você contribui com uma administração mais transparente.
+            O OLAGESTOR360 Ã© a ouvidoria digital que leva a sua opiniÃ£o atÃ© a gestÃ£o pÃºblica.
+            Poucos minutos e vocÃª contribui com uma administraÃ§Ã£o mais transparente.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link
               to="/avaliar"
               className="rounded-xl bg-white px-6 py-3 text-sm font-bold text-primary-700 shadow-lg transition-transform hover:-translate-y-0.5"
             >
-              Começar avaliação
+              ComeÃ§ar avaliaÃ§Ã£o
             </Link>
             <Link
               to="/painel/login"
@@ -49,8 +49,8 @@ export function HomePage() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-12">
-        <h2 className="text-2xl font-extrabold text-slate-900">Escolha o município</h2>
-        <p className="mt-1 text-sm text-slate-500">Selecione o estado e encontre o seu município para avaliar a gestão.</p>
+        <h2 className="text-2xl font-extrabold text-slate-900">Escolha o municÃ­pio</h2>
+        <p className="mt-1 text-sm text-slate-500">Selecione o estado e encontre o seu municÃ­pio para avaliar a gestÃ£o.</p>
 
         {loading && (
           <div className="mt-10 flex justify-center">
@@ -105,7 +105,7 @@ function StateCard({ state }: { state: State }) {
           </span>
           <div>
             <div className="font-bold text-slate-900">{state.name}</div>
-            <div className="text-xs text-slate-500">Escolher município</div>
+            <div className="text-xs text-slate-500">Escolher municÃ­pio</div>
           </div>
         </div>
         <svg
@@ -120,7 +120,7 @@ function StateCard({ state }: { state: State }) {
       {open && (
         <div className="border-t border-slate-100 px-4 pb-4 pt-3">
           <Input
-            placeholder="Buscar município..."
+            placeholder="Buscar municÃ­pio..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -134,15 +134,15 @@ function StateCard({ state }: { state: State }) {
               {filtered.map((m) => (
                 <Link
                   key={m.id}
-                  to={`/avaliar?state=${state.code}&municipality=${m.slug}`}
+                  to={`/${m.slug}`}
                   className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-primary-50 hover:text-primary-800"
                 >
                   <span>{m.name}</span>
-                  <span className="text-xs font-semibold text-primary-600">Avaliar →</span>
+                  <span className="text-xs font-semibold text-primary-600">Avaliar â†’</span>
                 </Link>
               ))}
               {filtered.length === 0 && (
-                <p className="px-3 py-2 text-sm text-slate-400">Nenhum município encontrado.</p>
+                <p className="px-3 py-2 text-sm text-slate-400">Nenhum municÃ­pio encontrado.</p>
               )}
             </div>
           )}
@@ -151,7 +151,7 @@ function StateCard({ state }: { state: State }) {
             className="mt-3 flex items-center justify-between rounded-lg border border-primary-200 bg-primary-50 px-3 py-2.5 text-sm font-semibold text-primary-800 transition-colors hover:bg-primary-100"
           >
             <span>Avaliar o Governo do Estado ({state.code})</span>
-            <span className="text-xs">→</span>
+            <span className="text-xs">â†’</span>
           </Link>
         </div>
       )}
