@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import type { Municipality, Secretary, State, StateWithDetails } from '../types/api'
 import { Alert, Button, Card, CardHeader, Field, Input, Select, Textarea, Spinner } from '../components/ui'
@@ -18,6 +18,7 @@ interface MetaState {
 export function EvaluatePage() {
   const [params] = useSearchParams()
   const { municipalitySlug: municipalitySlugParam } = useParams<{ municipalitySlug?: string }>()
+  const navigate = useNavigate()
 
   const [meta, setMeta] = useState<MetaState | null>(null)
   const [loadingMeta, setLoadingMeta] = useState(true)
@@ -133,6 +134,10 @@ export function EvaluatePage() {
     setMunicipality(m)
     setScope('MUNICIPIO')
     setStep('identity')
+    // Atualiza a URL para /<slug-do-municipio> para permitir QR Code/cópia do link
+    if (m.slug && municipalitySlugParam !== m.slug) {
+      void navigate(`/${m.slug}`, { replace: false })
+    }
   }
 
   function chooseStateLevel() {
