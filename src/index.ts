@@ -1,18 +1,19 @@
 import 'dotenv/config';
-import { loadEnv } from './config/env';
 import { buildApp } from './app';
 import { prisma } from './lib/prisma';
 import { ApiError } from './lib/errors';
 
 async function bootstrap() {
-  const env = loadEnv();
-
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    console.log('[boot] Conexão com o banco OK.');
-  } catch (error) {
-    console.error('[boot] Falha ao conectar ao banco de dados:', error);
-  }
+  // Não bloquear a inicialização do servidor por causa do banco.
+  void (async () => {
+    try {
+      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
+      console.log('[boot] Conexão com o banco OK.');
+    } catch (error) {
+      console.error('[boot] Aviso: banco de dados indisponível na inicialização.', error);
+    }
+  })();
 
   const app = buildApp();
 
@@ -28,7 +29,8 @@ async function bootstrap() {
   });
 
   try {
-    await app.listen({ port: env.port, host: '0.0.0.0' });
+    await app.listen({ port: Number(process.env.PORT) || 3000, host: '0.0.0.0' });
+    console.log('[boot] Servidor iniciado.');
   } catch (error) {
     console.error('[boot] Erro ao iniciar servidor:', error);
     process.exit(1);

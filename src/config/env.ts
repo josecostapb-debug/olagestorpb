@@ -1,12 +1,16 @@
-export function loadEnv() {
-  const required = ['DATABASE_URL', 'JWT_SECRET'] as const;
-  for (const key of required) {
-    if (!process.env[key]) {
-      throw new Error(`Variável de ambiente ausente: ${key}. Copie .env.example para .env e configure.`);
-    }
+﻿export function loadEnv() {
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  const databaseUrl = process.env.DATABASE_URL;
+  const jwtSecret = process.env.JWT_SECRET;
+
+  if (!databaseUrl) {
+    console.warn('[env] DATABASE_URL não definida. O servidor vai iniciar, mas rotas que usam banco podem falhar.');
+  }
+  if (!jwtSecret) {
+    console.warn('[env] JWT_SECRET não definida. Usando segredo temporário (defina JWT_SECRET em produção).');
   }
 
-  const isProduction = process.env.NODE_ENV === 'production';
   const corsVar = process.env.CORS_ORIGIN;
   const corsSetExplicitly = corsVar !== undefined && corsVar.trim() !== '';
   const corsOrigin = corsSetExplicitly
@@ -18,12 +22,11 @@ export function loadEnv() {
   }
 
   return {
-    databaseUrl: process.env.DATABASE_URL as string,
-    jwtSecret: process.env.JWT_SECRET as string,
+    databaseUrl: databaseUrl ?? '',
+    jwtSecret: jwtSecret ?? 'dev-only-insecure-jwt-secret-change-me',
     jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
-    port: Number(process.env.PORT ?? 3000),
+    port: Number(process.env.PORT) || 3000,
     corsOrigin,
-    appUrl: process.env.APP_URL ?? 'http://localhost:5173',
     isProduction,
   };
 }
