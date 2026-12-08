@@ -37,11 +37,8 @@ export function EvaluatePage() {
 
   const metadata = useMemo(() => meta ?? { states: [] }, [meta])
 
-  const initialState = metadata.states.find((s) => s.code === initialStateCode?.toUpperCase()) ?? null
-  const hasTarget = Boolean(initialState && (initialScope === 'ESTADO' || initialMunicipalitySlug))
-
-  const [step, setStep] = useState<Step>(hasTarget ? 'identity' : 'target')
-  const [state, setState] = useState<State | null>(initialState)
+  const [step, setStep] = useState<Step>('target')
+  const [state, setState] = useState<State | null>(null)
   const [municipalityList, setMunicipalityList] = useState<Municipality[]>([])
   const [municipality, setMunicipality] = useState<Municipality | null>(null)
   const [municipalitySearch, setMunicipalitySearch] = useState('')
@@ -94,20 +91,31 @@ export function EvaluatePage() {
   useEffect(() => {
     if (municipalitySlugParam) return
     if (!metadata.states.length) return
-    if (initialState && !state) setState(initialState)
-  }, [metadata.states, initialState, state, municipalitySlugParam])
+    if (state) return
+
+    if (initialScope === 'ESTADO' && initialStateCode) {
+      const st = metadata.states.find((s) => s.code === initialStateCode.toUpperCase()) ?? null
+      if (st) {
+        setState(st)
+        setScope('ESTADO')
+        setStep('identity')
+      }
+      return
+    }
+
+    if (initialStateCode) {
+      const st = metadata.states.find((s) => s.code === initialStateCode.toUpperCase()) ?? null
+      if (st) setState(st)
+    }
+  }, [metadata.states, initialStateCode, initialScope, municipalitySlugParam, state])
 
   useEffect(() => {
     if (!state) return
-    if (!municipalitySlugParam) {
-      // Só limpa município em seleção manual (não na URL direta)
-      setMunicipality((prev) => (prev && prev.slug === initialMunicipalitySlug ? prev : prev))
-    }
     api
       .getMunicipalities(state.code)
       .then((res) => {
         setMunicipalityList(res.municipalities)
-        // Se veio por query param (?municipality=slug), resolve pelo nome/slug na lista
+        // Se veio por query param (?municipality=slug), resolve pelo slug na lista
         if (!municipalitySlugParam && initialMunicipalitySlug) {
           const found = res.municipalities.find((m) => m.slug === initialMunicipalitySlug)
           if (found) {
