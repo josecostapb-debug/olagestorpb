@@ -6,8 +6,12 @@ import { PB_DEFAULT, PB_MUNICIPALITIES, PB_SECRETARIES } from '../src/data/pb-de
 const prisma = new PrismaClient();
 
 async function main() {
-  const adminEmailEnv = (process.env.ADMIN_EMAIL ?? 'admin@olagestorpb.com.br').toLowerCase().trim();
-  const adminEmail = adminEmailEnv || 'admin@olagestorpb.com.br';
+  if (!process.env.DATABASE_URL) {
+    console.warn('[seed] DATABASE_URL não definida. Seed ignorado com segurança (nenhum dado alterado).');
+    return;
+  }
+
+  const adminEmail = (process.env.ADMIN_EMAIL ?? 'admin@olagestorpb.com.br').toLowerCase().trim() || 'admin@olagestorpb.com.br';
   const adminPassword = process.env.ADMIN_PASSWORD?.trim();
 
   // Paraíba (idempotente)
@@ -43,7 +47,7 @@ async function main() {
   // Super Admin (idempotente; cria ou atualiza senha/role/ativo SEM apagar outros usuários)
   if (!adminPassword) {
     console.warn('[seed] ADMIN_PASSWORD não definida. Seed de admin ignorado (nenhum usuário foi alterado).');
-    console.warn('[seed] Defina ADMIN_EMAIL=admin@olagestorpb.com.br e ADMIN_PASSWORD no ambiente para criar/atualizar o administrador.');
+    console.warn('[seed] Defina ADMIN_EMAIL=admin@olagestorpb.com.br e ADMIN_PASSWORD para criar/atualizar o administrador.');
     return;
   }
 
