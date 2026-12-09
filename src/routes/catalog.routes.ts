@@ -1,10 +1,18 @@
 ﻿import type { FastifyInstance } from 'fastify';
 import { prisma } from '../lib/prisma';
 import { badRequest } from '../lib/errors';
-import { getDefaultPbMunicipalities, getDefaultPbState, PB_MUNICIPALITIES, PB_DEFAULT } from '../data/pb-defaults';
+import { getDefaultPbMunicipalities, getDefaultPbState, PB_MUNICIPALITIES, PB_DEFAULT, PB_SECRETARIES } from '../data/pb-defaults';
 
 function isDbConfigured() {
   return Boolean(process.env.DATABASE_URL);
+}
+
+function getDefaultPbSecretaries() {
+  return PB_SECRETARIES.map((s, index) => ({
+    id: `pb-sec-${index + 1}`,
+    name: s.name,
+    emoji: s.emoji,
+  }));
 }
 
 export function catalogRoutes(app: FastifyInstance) {
@@ -151,21 +159,36 @@ export function catalogRoutes(app: FastifyInstance) {
   // Secretarias de um Estado
   app.get('/states/:code/secretaries', async (request, reply) => {
     const { code } = request.params as { code: string };
+    const stateCode = code.toUpperCase();
+
+    const fallback = () => ({
+      state: { id: getDefaultPbState().id, code: stateCode, name: stateCode === 'PB' ? PB_DEFAULT.name : stateCode },
+      secretaries: stateCode === 'PB' ? getDefaultPbSecretaries() : [],
+    });
+
     if (!isDbConfigured()) {
-      // Sem banco não há IDs reais de secretaria; devolve lista vazia para não quebrar o front.
-      return { state: { id: getDefaultPbState().id, code: code.toUpperCase(), name: code.toUpperCase() === 'PB' ? PB_DEFAULT.name : code.toUpperCase() }, secretaries: [] };
+      return fallback();
     }
-    const state = await prisma.state.findUnique({ where: { code: code.toUpperCase() } });
-    if (!state) {
-      reply.status(404).send({ error: 'Estado não encontrado', code: 'NOT_FOUND' });
+    try {
+      const state = await prisma.state.findUnique({ where: { code: stateCode } });
+      if (!state) {
+        if (stateCode === 'PB') return fallback();
+        reply.status(404).send({ error: 'Estado não encontrado', code: 'NOT_FOUND' });
+        return;
+      }
+      const secretaries = await prisma.secretary.findMany({
+        where: { stateId: state.id, active: true },
+        orderBy: { order: 'asc' },
+        select: { id: true, name: true, emoji: true },
+      });
+      if (secretaries.length === 0 && stateCode === 'PB') return fallback();
+      return { state: { id: state.id, code: state.code, name: state.name }, secretaries };
+    } catch (error) {
+      app.log.error({ err: error }, 'fallback /states/:code/secretaries');
+      if (stateCode === 'PB') return fallback();
+      reply.status(500).send({ error: 'Erro interno do servidor.', code: 'INTERNAL_ERROR' });
       return;
     }
-    const secretaries = await prisma.secretary.findMany({
-      where: { stateId: state.id, active: true },
-      orderBy: { order: 'asc' },
-      select: { id: true, name: true, emoji: true },
-    });
-    return { state: { id: state.id, code: state.code, name: state.name }, secretaries };
   });
 
   // Endpoint compatível solicitado para diagnóstico: lista municípios (PB por padrão)
@@ -196,17 +219,17 @@ export function catalogRoutes(app: FastifyInstance) {
 
   // Validação auxiliar usada pelo POST de avaliação
   app.get('/meta', async () => {
-    if (!isDbConfigured()) {
-      return {
-        states: [{
-          id: getDefaultPbState().id,
-          code: PB_DEFAULT.code,
-          name: PB_DEFAULT.name,
-          slug: PB_DEFAULT.slug,
-          secretaries: [],
-        }],
-      };
-    }
+    const pbFallback = {
+      states: [{
+        id: getDefaultPbState().id,
+        code: PB_DEFAULT.code,
+        name: PB_DEFAULT.name,
+        slug: PB_DEFAULT.slug,
+        secretaries: getDefaultPbSecretaries(),
+      }],
+    };
+
+    if (!isDbConfigured()) return pbFallback;
     try {
       const states = await prisma.state.findMany({
         where: { active: true },
@@ -223,29 +246,17 @@ export function catalogRoutes(app: FastifyInstance) {
           },
         },
       });
-      if (states.length === 0) {
-        return {
-          states: [{
-            id: getDefaultPbState().id,
-            code: PB_DEFAULT.code,
-            name: PB_DEFAULT.name,
-            slug: PB_DEFAULT.slug,
-            secretaries: [],
-          }],
-        };
-      }
-      return { states };
+      if (states.length === 0) return pbFallback;
+      // Garante que PB sempre tenha secretarias no fallback caso banco esteja incompleto
+      return {
+        states: states.map((s) => ({
+          ...s,
+          secretaries: s.secretaries.length > 0 ? s.secretaries : (s.code === 'PB' ? getDefaultPbSecretaries() : s.secretaries),
+        })),
+      };
     } catch (error) {
       app.log.error({ err: error }, 'fallback /meta para padrão PB');
-      return {
-        states: [{
-          id: getDefaultPbState().id,
-          code: PB_DEFAULT.code,
-          name: PB_DEFAULT.name,
-          slug: PB_DEFAULT.slug,
-          secretaries: [],
-        }],
-      };
+      return pbFallback;
     }
   });
 }

@@ -1,4 +1,4 @@
-import { gaugeColor } from '../lib/format'
+﻿import { gaugeColor } from '../lib/format'
 
 interface SpeedometerProps {
   percentage: number

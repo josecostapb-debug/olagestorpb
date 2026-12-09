@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import type { Municipality, Secretary, State, StateWithDetails } from '../types/api'
 import { Alert, Button, Card, CardHeader, Field, Input, Select, Textarea, Spinner } from '../components/ui'
+import { Speedometer } from '../components/Speedometer'
 import { cn } from '../lib/cn'
 import { feedbackTypeLabel } from '../lib/format'
 
@@ -357,6 +358,9 @@ export function EvaluatePage() {
 
             <div>
               <div className="mb-1.5 block text-sm font-medium text-slate-700">Nota de 1 a 10</div>
+              <div className="flex items-center justify-center py-2">
+                <Speedometer percentage={form.rating * 10} value={form.rating ? String(form.rating) : '—'} sublabel="Selecione a nota abaixo" />
+              </div>
               <div className="grid grid-cols-10 gap-1.5">
                 {RATINGS.map((r) => (
                   <button
