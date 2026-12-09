@@ -18,7 +18,33 @@ export function buildApp(options: FastifyServerOptions = {}) {
   const env = loadEnv();
   const app = Fastify({ logger: true, ...options });
 
-  app.register(helmet);
+  app.register(helmet, {
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", 'https://www.gstatic.com', 'https://cdn.sheetjs.com'],
+        scriptSrcElem: ["'self'", "'unsafe-inline'", 'https://www.gstatic.com', 'https://cdn.sheetjs.com'],
+        scriptSrcAttr: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https:'],
+        styleSrcAttr: ["'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+        connectSrc: [
+          "'self'",
+          'https://*.firebaseio.com',
+          'wss://*.firebaseio.com',
+          'https://*.firebasedatabase.app',
+          'wss://*.firebasedatabase.app',
+          'https://www.gstatic.com',
+          'https://*.googleapis.com',
+        ],
+        fontSrc: ["'self'", 'data:', 'https:'],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        frameAncestors: ["'self'"],
+        formAction: ["'self'"],
+      },
+    },
+  });
   app.register(cors, {
     origin: env.corsOrigin.length === 0 ? true : env.corsOrigin,
     credentials: true,
