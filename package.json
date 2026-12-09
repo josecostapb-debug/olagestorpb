@@ -6,7 +6,7 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "prisma generate && prisma migrate deploy && npm run build:app",
+    "build": "prisma generate && node scripts/db-deploy-and-seed.cjs && npm run build:app",
     "build:app": "node scripts/build-app.cjs",
     "build:backend": "tsc",
     "build:frontend": "npm run build --prefix frontend",
