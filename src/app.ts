@@ -1,4 +1,4 @@
-import Fastify, { type FastifyServerOptions } from 'fastify';
+﻿import Fastify, { type FastifyServerOptions } from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import cookie from '@fastify/cookie';
@@ -12,6 +12,7 @@ import { authRoutes } from './routes/auth.routes';
 import { catalogRoutes } from './routes/catalog.routes';
 import { evaluationRoutes } from './routes/evaluation.routes';
 import { adminRoutes } from './routes/admin.routes';
+import { prisma } from './lib/prisma';
 
 export function buildApp(options: FastifyServerOptions = {}) {
   const env = loadEnv();
@@ -44,9 +45,21 @@ export function buildApp(options: FastifyServerOptions = {}) {
   app.register(evaluationRoutes, { prefix: '/api' });
   app.register(adminRoutes, { prefix: '/api/admin' });
 
-  app.get('/api/health', async () => ({ status: 'ok', ts: new Date().toISOString() }));
+  app.get('/api/health', async () => {
+    const dbConfigured = Boolean(process.env.DATABASE_URL);
+    let dbReachable = false;
+    if (dbConfigured) {
+      try {
+        await prisma.$queryRaw`SELECT 1`;
+        dbReachable = true;
+      } catch {
+        dbReachable = false;
+      }
+    }
+    return { status: 'ok', ts: new Date().toISOString(), dbConfigured, dbReachable };
+  });
 
-  // Frontend estático (dist/public dentro de dist/index.js)
+  // Frontend estatico (dist/public dentro de dist/index.js)
   const candidates = [
     path.join(process.cwd(), 'dist', 'public'),
     path.join(__dirname, 'public'),
