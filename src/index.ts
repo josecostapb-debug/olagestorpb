@@ -1,4 +1,4 @@
-import 'dotenv/config';
+﻿import 'dotenv/config';
 import { buildApp } from './app';
 import { prisma } from './lib/prisma';
 import { ApiError } from './lib/errors';
@@ -11,7 +11,12 @@ async function bootstrap() {
       await prisma.$queryRaw`SELECT 1`;
       console.log('[boot] Conexão com o banco OK.');
     } catch (error) {
-      console.error('[boot] Aviso: banco de dados indisponível na inicialização.', error);
+      const e = error as { code?: string; message?: string };
+      console.error('[boot] Aviso: banco de dados indisponível na inicialização.', {
+        code: e?.code,
+        message: e?.message,
+      });
+      console.error('[boot] Dica: confira DATABASE_URL, acesso de rede/host do MySQL e se as migrations foram executadas.');
     }
   })();
 

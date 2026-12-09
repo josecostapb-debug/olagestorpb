@@ -32,6 +32,22 @@ function sanitizeUser(user: {
   };
 }
 
+function dbErrorMessage(error: unknown) {
+  const e = error as { code?: string; message?: string } | null;
+  const code = String(e?.code ?? '');
+  const msg = String(e?.message ?? '').toLowerCase();
+  if (code === 'P1001' || msg.includes("can't reach database server") || msg.includes('authentication failed') || msg.includes('econnrefused')) {
+    return 'Não foi possível conectar ao banco de dados. Verifique DATABASE_URL (host/porta/usuário/senha/banco) no ambiente de produção.';
+  }
+  if (code === 'P1003' || msg.includes('does not exist')) {
+    return 'Banco conectado, mas tabelas não encontradas. Execute as migrations (prisma migrate deploy) no banco de produção.';
+  }
+  if (msg.includes('the table') && msg.includes('does not exist')) {
+    return 'Banco conectado, mas tabelas não encontradas. Execute as migrations (prisma migrate deploy) no banco de produção.';
+  }
+  return 'Não foi possível acessar o banco de dados. Verifique DATABASE_URL e as migrations no ambiente de produção.';
+}
+
 export function authRoutes(app: FastifyInstance) {
   app.post('/login', async (request, reply) => {
     const { email, password } = (request.body ?? {}) as { email?: string; password?: string };
@@ -42,7 +58,7 @@ export function authRoutes(app: FastifyInstance) {
 
     if (!isDbConfigured()) {
       reply.status(503).send({
-        error: 'Banco de dados não configurado (DATABASE_URL). Configure o banco e rode as migrations/seed para habilitar o login.',
+        error: 'Banco de dados não configurado (DATABASE_URL). Configure o banco no ambiente de produção e rode migrations/seed.',
         code: 'DB_NOT_CONFIGURED',
       });
       return;
@@ -90,7 +106,7 @@ export function authRoutes(app: FastifyInstance) {
       }
       request.log.error({ err: error }, 'erro no login');
       reply.status(503).send({
-        error: 'Não foi possível acessar o banco de dados. Verifique DATABASE_URL e se as migrations/seed foram executadas.',
+        error: dbErrorMessage(error),
         code: 'DB_UNAVAILABLE',
       });
       return;
@@ -120,7 +136,7 @@ export function authRoutes(app: FastifyInstance) {
     } catch (error) {
       if (error && typeof error === 'object' && 'statusCode' in error) throw error;
       request.log.error({ err: error }, 'erro no /me');
-      reply.status(503).send({ error: 'Não foi possível acessar o banco de dados.', code: 'DB_UNAVAILABLE' });
+      reply.status(503).send({ error: dbErrorMessage(error), code: 'DB_UNAVAILABLE' });
       return;
     }
   });
