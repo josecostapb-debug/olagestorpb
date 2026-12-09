@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OLAGESTOR360-PB - Ouvidoria Digital e Gestão Estratégica</title>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <!-- SheetJS para exportar Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #2A2D5A;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .main-container {
+            max-width: 600px;
+            width: 100%;
+            background: white;
+            border-radius: 30px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        /* Logo e Header */
+        .logo-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo-circle {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #5B5FED, #7C7FFF);
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .logo-circle span {
+            color: white;
+            font-size: 32px;
+            font-weight: 800;
+        }
+
+        .title {
+            font-size: 32px;
+            font-weight: 800;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 11px;
+            color: #666;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        /* Busca */
+        .search-container {
+            margin: 30px 0;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #E8E8E8;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s;
+            background: #F8F8F8;
+            color: #999;
+        }
+
+        .search-input:focus {
+            border-color: #5B5FED;
+            background: white;
+            color: #1a1a1a;
+        }
+
+        /* Lista de Municípios */
+        .municipalities-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .municipalities-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .municipalities-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .municipalities-list::-webkit-scrollbar-thumb {
+            background: #5B5FED;
+            border-radius: 10px;
+        }
+
+        .municipality-item {
+            background: white;
+            border: 1px solid #E8E8E8;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+
+        .municipality-item:hover {
+            box-shadow: 0 4px 12px rgba(91, 95, 237, 0.15);
+            border-color: #5B5FED;
+        }
+
+        .municipality-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .municipality-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .municipality-tag {
+            font-size: 11px;
+            color: #5B5FED;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .municipality-buttons {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-avaliar {
+            background: linear-gradient(135deg, #5B5FED, #7C7FFF);
+            color: white;
+        }
+
+        .btn-avaliar:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(91, 95, 237, 0.3);
+        }
+
+        .btn-gabinete {
+            background: #2A2D5A;
+            color: white;
+        }
+
+        .btn-gabinete:hover {
+            background: #1a1d3a;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(42, 45, 90, 0.3);
+        }
+
+        /* Secretarias Grid */
+        .secretarias-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .secretaria-btn {
+            padding: 14px 10px;
+            border: 2px solid #E8E8E8;
+            border-radius: 12px;
+            background: #F8F8F8;
+            color: #444;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            line-height: 1.3;
+        }
+
+        .secretaria-btn:hover {
+            border-color: #5B5FED;
+            background: #f0f0ff;
+            color: #5B5FED;
+        }
+
+        .secretaria-btn.active {
+            background: linear-gradient(135deg, #5B5FED, #7C7FFF);
+            color: white;
+            border-color: #5B5FED;
+            box-shadow: 0 4px 12px rgba(91, 95, 237, 0.3);
+        }
+
+        .secretaria-selected-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #5B5FED, #7C7FFF);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 12px;
+            text-transform: uppercase;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(42, 45, 90, 0.85);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 30px;
+            max-width: 550px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #5B5FED, #7C7FFF);
+            padding: 30px;
+            border-radius: 30px 30px 0 0;
+            position: relative;
+            color: white;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 32px;
+            height: 32px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            color: white;
+            font-size: 20px;
+        }
+
+        .modal-close:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .modal-title {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            opacity: 0.95;
+        }
+
+        .modal-municipality {
+            font-size: 28px;
+            font-weight: 800;
+        }
+
+        .modal-body {
+            padding: 35px 30px;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .form-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 5px;
+        }
+
+        .form-subtitle {
+            font-size: 11px;
+            color: #999;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 16px 18px;
+            border: 2px solid #E8E8E8;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s;
+            background: #F8F8F8;
+            margin-bottom: 12px;
+            font-family: inherit;
+        }
+
+        .form-input:focus {
+            border-color: #5B5FED;
+            background: white;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .toggle-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .toggle-btn {
+            padding: 14px;
+            border: 2px solid #E8E8E8;
+            border-radius: 12px;
+            background: #F8F8F8;
+            color: #999;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .toggle-btn.active {
+            background: linear-gradient(135deg, #5B5FED, #7C7FFF);
+            color: white;
+            border-color: #5B5FED;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #5B5FED, #7C7FFF);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(91, 95, 237, 0.25);
+        }
+
+        /* Dashboard Gabinete */
+        .dashboard {
+            padding: 30px;
+        }
+
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .dashboard-title {
+            font-size: 28px;
+            font-weight: 800;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+        }
+
+        .dashboard-subtitle {
+            font-size: 16px;
+            color: #5B5FED;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #5B5FED, #7C7FFF);
+            color: white;
+            padding: 25px 20px;
+            border-radius: 16px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .feedback-section {
+            margin-top: 30px;
+        }
+
+        .feedback-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #E8E8E8;
+            border-radius: 10px;
+            background: white;
+            color: #666;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn.active {
+            background: #5B5FED;
+            color: white;
+            border-color: #5B5FED;
+        }
+
+        .feedback-item {
+            background: #F8F8F8;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 15px;
+            border-left: 4px solid #5B5FED;
+        }
+
+        .feedback-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+
+        .feedback-type-badge {
+            background: #5B5FED;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .feedback-type-badge.elogio {
+            background: #22c55e;
+        }
+
+        .feedback-type-badge.reclamacao {
+            background: #ef4444;
+        }
+
+        .feedback-type-badge.sugestao {
+            background: #f59e0b;
+        }
+
+        .feedback-type-badge.solicitacao {
+            background: #5B5FED;
+        }
+
+        .secretaria-badge {
+            background: #E8E8FF;
+            color: #5B5FED;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-left: 6px;
+        }
+
+        .feedback-date {
+            color: #999;
+            font-weight: 600;
+        }
+
+        .feedback-content {
+            color: #333;
+            line-height: 1.6;
+            margin-top: 10px;
+        }
+
+        .feedback-user {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #E8E8E8;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .back-btn {
+            padding: 12px 30px;
+            background: #E8E8E8;
+            color: #666;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: #d8d8d8;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .password-section {
+            margin: 20px 0;
+        }
+
+        /* Termômetro de Avaliação */
+        .rating-card {
+            background: linear-gradient(135deg, #F8F8F8, #FFFFFF);
+            border: 2px solid #E8E8E8;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .speedometer-container {
+            position: relative;
+            width: 280px;
+            height: 180px;
+            margin: 30px auto 20px;
+        }
+
+        .speedometer {
+            position: relative;
+            width: 280px;
+            height: 140px;
+        }
+
+        .speedometer-arc {
+            width: 280px;
+            height: 140px;
+            border-radius: 280px 280px 0 0;
+            background: conic-gradient(
+                from 180deg at 50% 100%,
+                #FF4444 0deg,
+                #FF8844 36deg,
+                #FFBB44 72deg,
+                #FFEE44 108deg,
+                #BBFF44 144deg,
+                #44FF44 180deg
+            );
+            position: relative;
+            overflow: hidden;
+        }
+
+        .speedometer-inner {
+            position: absolute;
+            width: 220px;
+            height: 110px;
+            background: white;
+            border-radius: 220px 220px 0 0;
+            bottom: 0;
+            left: 30px;
+        }
+
+        .speedometer-needle {
+            position: absolute;
+            width: 4px;
+            height: 100px;
+            background: linear-gradient(to top, #2A2D5A, #5B5FED);
+            bottom: 0;
+            left: 138px;
+            transform-origin: bottom center;
+            transform: rotate(-90deg);
+            transition: transform 0.5s cubic-bezier(0.4, 0.0, 0.2, 1);
+            border-radius: 4px 4px 0 0;
+            box-shadow: 0 0 10px rgba(91, 95, 237, 0.5);
+        }
+
+        .speedometer-center {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(135deg, #5B5FED, #7C7FFF);
+            border-radius: 50%;
+            bottom: -10px;
+            left: 130px;
+            box-shadow: 0 2px 8px rgba(91, 95, 237, 0.4);
+            z-index: 10;
+        }
+
+        .speedometer-value {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 42px;
+            font-weight: 800;
+            color: #5B5FED;
+            text-shadow: 0 2px 4px rgba(91, 95, 237, 0.2);
+        }
+
+        .speedometer-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding: 0 20px;
+        }
+
+        .speedometer-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #666;
+        }
+
+        .rating-buttons {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 8px;
+            margin-top: 25px;
+        }
+
+        .rating-btn {
+            aspect-ratio: 1;
+            border: 2px solid #E8E8E8;
+            border-radius: 10px;
+            background: #F8F8F8;
+            color: #999;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rating-btn:hover {
+            border-color: #5B5FED;
+            background: #FFFFFF;
+            transform: scale(1.1);
+        }
+
+        .rating-btn.active {
+            background: linear-gradient(135deg, #5B5FED, #7C7FFF);
+            color: white;
+            border-color: #5B5FED;
+            transform: scale(1.15);
+            box-shadow: 0 4px 12px rgba(91, 95, 237, 0.3);
+        }
+
+        /* Botão WhatsApp */
+        .whatsapp-btn {
+            background: #25D366;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+            margin-top: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .whatsapp-btn:hover {
+            background: #20BA5A;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
+        }
+
+        /* Performance por Secretaria */
+        .secretaria-performance-card {
+            background: #F8F8F8;
+            border: 2px solid #E8E8E8;
+            border-radius: 16px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .secretaria-performance-card:hover {
+            border-color: #5B5FED;
+            box-shadow: 0 4px 12px rgba(91, 95, 237, 0.15);
+        }
+
+        .secretaria-performance-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .secretaria-performance-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a1a1a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .secretaria-performance-badge {
+            background: linear-gradient(135deg, #5B5FED, #7C7FFF);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .secretaria-performance-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .secretaria-performance-stat {
+            text-align: center;
+            padding: 10px;
+            background: white;
+            border-radius: 10px;
+        }
+
+        .secretaria-performance-stat-value {
+            font-size: 18px;
+            font-weight: 800;
+            color: #5B5FED;
+        }
+
+        .secretaria-performance-stat-label {
+            font-size: 10px;
+            color: #999;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        .secretaria-performance-bar {
+            width: 100%;
+            height: 8px;
+            background: #E8E8E8;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .secretaria-performance-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #5B5FED, #7C7FFF);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        @media (max-width: 600px) {
+            .rating-buttons {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 6px;
+            }
+
+            .speedometer-container {
+                width: 240px;
+                height: 160px;
+            }
+
+            .speedometer {
+                width: 240px;
+                height: 120px;
+            }
+
+            .speedometer-arc {
+                width: 240px;
+                height: 120px;
+            }
+
+            .speedometer-inner {
+                width: 180px;
+                height: 90px;
+                left: 30px;
+            }
+
+            .speedometer-needle {
+                height: 80px;
+                left: 118px;
+            }
+
+            .speedometer-center {
+                left: 110px;
+            }
+        }
+
+        /* Banner de Cookies */
+        .cookie-banner {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, #2A2D5A, #5B5FED);
+            color: white;
+            padding: 20px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+            z-index: 9999;
+            display: none;
+            animation: slideUp 0.5s ease;
+        }
+
+        .cookie-banner.active {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        .cookie-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .cookie-text {
+            flex: 1;
+            min-width: 250px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .cookie-text strong {
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .cookie-text a {
+            color: white;
+            text-decoration: underline;
+            font-weight: 600;
+        }
+
+        .cookie-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .cookie-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .cookie-btn-accept {
+            background: white;
+            color: #5B5FED;
+        }
+
+        .cookie-btn-accept:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255,255,255,0.3);
+        }
+
+        .cookie-btn-decline {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid white;
+        }
+
+        .cookie-btn-decline:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Botão Flutuante WhatsApp */
+        .whatsapp-float {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: #25D366;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(37, 211, 102, 0.4);
+            cursor: pointer;
+            z-index: 9998;
+            transition: all 0.3s;
+            animation: pulse 2s infinite;
+        }
+
+        .whatsapp-float:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 30px rgba(37, 211, 102, 0.6);
+        }
+
+        .whatsapp-float svg {
+            width: 35px;
+            height: 35px;
+            fill: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 4px 20px rgba(37, 211, 102, 0.4);
+            }
+            50% {
+                box-shadow: 0 4px 30px rgba(37, 211, 102, 0.8);
+            }
+        }
+
+        .whatsapp-tooltip {
+            position: absolute;
+            right: 75px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: white;
+            color: #333;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s;
+        }
+
+        .whatsapp-float:hover .whatsapp-tooltip {
+            opacity: 1;
+        }
+
+        @media (max-width: 600px) {
+            .cookie-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .cookie-buttons {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .whatsapp-float {
+                bottom: 20px;
+                right: 20px;
+                width: 55px;
+                height: 55px;
+            }
+
+            .whatsapp-float svg {
+                width: 30px;
+                height: 30px;
+            }
+
+            .whatsapp-tooltip {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container" id="mainContainer">
+        <!-- Tela Principal -->
+        <div id="homeScreen">
+            <div class="logo-section">
+                <div class="logo-circle">
+                    <span style="font-size: 40px;">📢</span>
+                </div>
+                <div class="title">OLAGESTOR360-PB</div>
+                <div class="subtitle">Ouvidoria Digital e Gestão Estratégica</div>
+            </div>
+
+            <div class="search-container">
+                <input type="text" class="search-input" id="searchInput" placeholder="Buscar seu Município..." onkeyup="filterMunicipalities()">
+            </div>
+
+            <!-- Card Governo Estadual -->
+            <div class="state-card" style="background: linear-gradient(135deg, #2A2D5A, #5B5FED); padding: 25px; border-radius: 20px; margin-bottom: 25px; box-shadow: 0 8px 24px rgba(91, 95, 237, 0.25);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <div>
+                        <div style="font-size: 24px; font-weight: 800; color: white; margin-bottom: 5px;">GOVERNO ESTADUAL</div>
+                        <div style="font-size: 12px; color: rgba(255,255,255,0.8); font-weight: 600; letter-spacing: 1px;">PARAÍBA</div>
+                    </div>
+                    <div style="width: 60px; height: 60px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; color: white;">PB</div>
+                </div>
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
+                    <button class="btn btn-avaliar" onclick="openCitizenModal('GOVERNO ESTADUAL DA PARAÍBA')" style="background: white; color: #5B5FED;">Avaliar Estado</button>
+                    <button class="btn btn-gabinete" onclick="openGabineteModal('GOVERNO ESTADUAL DA PARAÍBA')" style="background: rgba(255,255,255,0.15); color: white; border: 2px solid white;">Gabinete</button>
+                </div>
+            </div>
+
+            <div class="municipalities-list" id="municipalitiesList">
+                <!-- Municípios serão inseridos aqui -->
+            </div>
+
+            <!-- Rodapé com Links Legais -->
+            <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #E8E8E8;">
+                <div style="font-size: 12px; color: #999; margin-bottom: 10px;">
+                    <a href="#" onclick="openPrivacyPolicy(); return false;" style="color: #5B5FED; text-decoration: none; margin: 0 10px;">Política de Privacidade</a>
+                    <span style="color: #E8E8E8;">|</span>
+                    <a href="#" onclick="openTermsOfUse(); return false;" style="color: #5B5FED; text-decoration: none; margin: 0 10px;">Termos de Uso</a>
+                </div>
+                <div style="font-size: 11px; color: #999;">
+                    © ${new Date().getFullYear()} OLAGESTOR360-PB - Todos os direitos reservados<br>
+                    ELIANA DA SILVA COSTA - CNPJ: 66.208.231/0001-01
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Gabinete -->
+        <div id="gabineteDashboard" class="hidden">
+            <button class="back-btn" onclick="backToHome()">← Voltar</button>
+
+            <div class="dashboard-header">
+                <div class="dashboard-title">GABINETE</div>
+                <div class="dashboard-subtitle" id="dashboardMunicipality"></div>
+            </div>
+
+            <!-- Card Principal com Velocímetro Grande -->
+            <div class="rating-card" style="margin-bottom: 25px;">
+                <div class="form-title" style="font-size: 24px;">Avaliação Geral da Gestão</div>
+                <div class="form-subtitle">Média de todas as avaliações recebidas</div>
+
+                <!-- Velocímetro Grande -->
+                <div class="speedometer-container" style="width: 320px; height: 200px; margin: 35px auto 25px;">
+                    <div class="speedometer" style="width: 320px; height: 160px;">
+                        <div class="speedometer-arc" style="width: 320px; height: 160px; border-radius: 320px 320px 0 0;"></div>
+                        <div class="speedometer-inner" style="width: 250px; height: 125px; left: 35px; border-radius: 250px 250px 0 0;"></div>
+                        <div class="speedometer-needle" id="dashboardNeedle" style="height: 115px; left: 158px;"></div>
+                        <div class="speedometer-center" style="left: 150px;"></div>
+                        <div class="speedometer-value" id="dashboardValue" style="font-size: 56px; bottom: 25px;">0.0</div>
+                    </div>
+                    <div class="speedometer-labels">
+                        <span class="speedometer-label">1</span>
+                        <span class="speedometer-label">5</span>
+                        <span class="speedometer-label">10</span>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 20px;">
+                    <span style="font-size: 16px; color: #666; font-weight: 600;">
+                        <span id="dashboardMediaText">Aguardando avaliações</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalAvaliacoes">0</div>
+                    <div class="stat-label">Avaliações</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #ef4444, #f87171);">
+                    <div class="stat-value" id="totalReclamacoes">0</div>
+                    <div class="stat-label">Reclamações</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #f59e0b, #fbbf24);">
+                    <div class="stat-value" id="totalSugestoes">0</div>
+                    <div class="stat-label">Sugestões</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #5B5FED, #7C7FFF);">
+                    <div class="stat-value" id="totalSolicitacoes">0</div>
+                    <div class="stat-label">Solicitações</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #22c55e, #4ade80);">
+                    <div class="stat-value" id="totalElogios">0</div>
+                    <div class="stat-label">Elogios</div>
+                </div>
+            </div>
+
+            <!-- Dashboard de Performance por Secretaria -->
+            <div class="form-section" style="margin-top: 40px;">
+                <div class="form-title" style="font-size: 22px; margin-bottom: 5px;">📊 Performance por Secretaria</div>
+                <div class="form-subtitle" style="margin-bottom: 25px;">Avaliação média de cada área da gestão</div>
+
+                <div id="secretariasPerformance" style="display: grid; gap: 15px;">
+                    <!-- Cards de secretarias serão inseridos aqui -->
+                </div>
+            </div>
+
+            <div class="feedback-section">
+                <div class="feedback-filters">
+                    <button class="filter-btn active" onclick="filterDashboardFeedback('all')">Todos</button>
+                    <button class="filter-btn" onclick="filterDashboardFeedback('reclamacao')">Reclamações</button>
+                    <button class="filter-btn" onclick="filterDashboardFeedback('sugestao')">Sugestões</button>
+                    <button class="filter-btn" onclick="filterDashboardFeedback('solicitacao')">Solicitações</button>
+                    <button class="filter-btn" onclick="filterDashboardFeedback('elogio')">Elogios</button>
+                </div>
+
+                <div id="feedbackList">
+                    <!-- Feedbacks serão inseridos aqui -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Identificação do Cidadão -->
+    <div class="modal" id="citizenModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button class="modal-close" onclick="closeModal('citizenModal')">✕</button>
+                <div class="modal-title">PROTOCOLO OLAGESTOR360-PB</div>
+                <div class="modal-municipality" id="citizenModalMunicipality"></div>
+            </div>
+
+            <div class="modal-body">
+                <div class="form-section">
+                    <div class="form-title">Identificação Obrigatória</div>
+                    <div class="form-subtitle">Segurança e Validação</div>
+
+                    <input type="text" class="form-input" id="inputNome" placeholder="Nome Completo">
+
+                    <div class="form-row">
+                        <input type="text" class="form-input" id="inputCPF" placeholder="CPF ou Título de Eleitor">
+                        <input type="text" class="form-input" id="inputWhatsApp" placeholder="WhatsApp (DDD+Número)">
+                    </div>
+
+                    <input type="text" class="form-input" id="inputBairro" placeholder="Seu Bairro">
+
+                    <div class="toggle-container">
+                        <button class="toggle-btn active" id="toggleUrbana" onclick="setLocationType('urbana')">URBANA</button>
+                        <button class="toggle-btn" id="toggleRural" onclick="setLocationType('rural')">RURAL</button>
+                    </div>
+
+                    <div style="margin: 20px 0; padding: 15px; background: #F8F8F8; border-radius: 12px; border: 2px solid #E8E8E8;">
+                        <label style="display: flex; align-items: flex-start; cursor: pointer; font-size: 13px; color: #666; line-height: 1.6;">
+                            <input type="checkbox" id="consentimentoLGPD" style="margin-right: 10px; margin-top: 3px; width: 18px; height: 18px; cursor: pointer;">
+                            <span>
+                                Li e aceito a <a href="#" onclick="openPrivacyPolicy(); return false;" style="color: #5B5FED; text-decoration: underline;">Política de Privacidade</a> e os <a href="#" onclick="openTermsOfUse(); return false;" style="color: #5B5FED; text-decoration: underline;">Termos de Uso</a>, concordando com o tratamento dos meus dados pessoais conforme a LGPD.
+                            </span>
+                        </label>
+                    </div>
+
+                    <button class="btn-submit" id="btnIniciarAvaliacao" onclick="startEvaluation()">Iniciar Avaliação</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Escolha de Secretaria -->
+    <div class="modal" id="secretariaModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button class="modal-close" onclick="closeModal('secretariaModal')">✕</button>
+                <div class="modal-title">SELECIONE A ÁREA</div>
+                <div class="modal-municipality" id="secretariaModalMunicipality"></div>
+            </div>
+
+            <div class="modal-body">
+                <div class="form-section">
+                    <div class="form-title">Qual secretaria você quer avaliar?</div>
+                    <div class="form-subtitle">Escolha a área que melhor se encaixa no seu comentário</div>
+
+                    <div class="secretarias-grid">
+                        <button class="secretaria-btn" onclick="selectSecretaria('Saúde')">🏥 Saúde</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Educação')">📚 Educação</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Infraestrutura')">🏗️ Infraestrutura</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Assistência Social')">🤝 Assistência Social</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Segurança Pública')">🛡️ Segurança Pública</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Meio Ambiente')">🌿 Meio Ambiente</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Transporte')">🚌 Transporte</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Finanças')">💰 Finanças</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Agricultura')">🌾 Agricultura</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Cultura e Turismo')">🎭 Cultura e Turismo</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Esporte e Lazer')">⚽ Esporte e Lazer</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Administração Geral')">🏛️ Administração Geral</button>
+                        <button class="secretaria-btn" onclick="selectSecretaria('Outras')">❓ Outras</button>
+                    </div>
+
+                    <div id="secretariaSelectedInfo" style="display:none; text-align:center; margin-top:15px;">
+                        <div style="font-size:13px; color:#666; margin-bottom:6px;">Área selecionada:</div>
+                        <span class="secretaria-selected-badge" id="secretariaSelectedBadge"></span>
+                    </div>
+
+                    <button class="btn-submit" style="margin-top:20px;" onclick="confirmSecretaria()">Continuar para Avaliação →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Avaliação -->
+    <div class="modal" id="evaluationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button class="modal-close" onclick="closeModal('evaluationModal')">✕</button>
+                <div class="modal-title">SUA AVALIAÇÃO</div>
+                <div class="modal-municipality" id="evaluationModalMunicipality"></div>
+            </div>
+
+            <div class="modal-body">
+                <!-- Card de Avaliação com Termômetro -->
+                <div class="rating-card">
+                    <div class="form-title">Como você avalia a gestão?</div>
+                    <div class="form-subtitle">Selecione uma nota de 1 a 10</div>
+
+                    <!-- Velocímetro -->
+                    <div class="speedometer-container">
+                        <div class="speedometer">
+                            <div class="speedometer-arc"></div>
+                            <div class="speedometer-inner"></div>
+                            <div class="speedometer-needle" id="speedometerNeedle"></div>
+                            <div class="speedometer-center"></div>
+                            <div class="speedometer-value" id="speedometerValue">0</div>
+                        </div>
+                        <div class="speedometer-labels">
+                            <span class="speedometer-label">1</span>
+                            <span class="speedometer-label">5</span>
+                            <span class="speedometer-label">10</span>
+                        </div>
+                    </div>
+
+                    <!-- Botões de 1 a 10 -->
+                    <div class="rating-buttons">
+                        <button class="rating-btn" onclick="setRating(1)">1</button>
+                        <button class="rating-btn" onclick="setRating(2)">2</button>
+                        <button class="rating-btn" onclick="setRating(3)">3</button>
+                        <button class="rating-btn" onclick="setRating(4)">4</button>
+                        <button class="rating-btn" onclick="setRating(5)">5</button>
+                        <button class="rating-btn" onclick="setRating(6)">6</button>
+                        <button class="rating-btn" onclick="setRating(7)">7</button>
+                        <button class="rating-btn" onclick="setRating(8)">8</button>
+                        <button class="rating-btn" onclick="setRating(9)">9</button>
+                        <button class="rating-btn" onclick="setRating(10)">10</button>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="form-title">Tipo de Feedback</div>
+                    <div style="text-align:center; margin-bottom:10px;">
+                        <span style="font-size:12px; color:#666;">Área: </span>
+                        <span class="secretaria-selected-badge" id="secretariaOnEvaluation" style="font-size:11px; padding: 3px 10px;"></span>
+                    </div>
+                    <div class="toggle-container" style="grid-template-columns: repeat(2, 1fr);">
+                        <button class="toggle-btn" id="btnReclamacao" onclick="setFeedbackType('reclamacao')">Reclamação</button>
+                        <button class="toggle-btn" id="btnSugestao" onclick="setFeedbackType('sugestao')">Sugestão</button>
+                        <button class="toggle-btn" id="btnSolicitacao" onclick="setFeedbackType('solicitacao')">Solicitação</button>
+                        <button class="toggle-btn" id="btnElogio" onclick="setFeedbackType('elogio')">Elogio</button>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="form-title">Seu Comentário</div>
+                    <textarea class="form-input" id="inputComentario" rows="5" placeholder="Escreva aqui sua mensagem..."></textarea>
+                </div>
+
+                <button class="btn-submit" onclick="submitEvaluation()">Enviar Avaliação</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Login Gabinete -->
+    <div class="modal" id="gabineteModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button class="modal-close" onclick="closeModal('gabineteModal')">✕</button>
+                <div class="modal-title">ACESSO RESTRITO</div>
+                <div class="modal-municipality">GABINETE</div>
+            </div>
+
+            <div class="modal-body">
+                <div class="form-section">
+                    <div class="form-title">Login do Prefeito</div>
+                    <div class="form-subtitle">Digite o CNPJ da prefeitura e a senha</div>
+
+                    <input type="text" class="form-input" id="inputCNPJGabinete" placeholder="CNPJ da Prefeitura" maxlength="18">
+                    <input type="password" class="form-input" id="inputSenhaGabinete" placeholder="Senha de Acesso">
+
+                    <button class="btn-submit" onclick="loginGabinete()">Entrar no Gabinete</button>
+
+                    <div style="text-align: center; margin-top: 15px;">
+                        <a href="#" onclick="openAdminPanel(); return false;" style="color: #999; font-size: 12px; text-decoration: none;">Acesso Administrativo</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Painel Admin -->
+    <div class="modal" id="adminPanelModal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #2A2D5A, #5B5FED);">
+                <button class="modal-close" onclick="closeModal('adminPanelModal')">✕</button>
+                <div class="modal-title">🔐 PAINEL ADMINISTRATIVO</div>
+                <div class="modal-municipality">Acesso Exclusivo do Criador</div>
+            </div>
+
+            <div class="modal-body">
+                <div id="adminLoginSection" class="form-section">
+                    <div class="form-title">Senha do Administrador</div>
+                    <div class="form-subtitle">Digite a senha master</div>
+
+                    <input type="password" class="form-input" id="inputSenhaAdmin" placeholder="Senha Admin">
+                    <button class="btn-submit" onclick="loginAdmin()">Entrar como Admin</button>
+                </div>
+
+                <div id="adminDashboard" class="hidden">
+                    <div class="form-section">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                            <div>
+                                <div class="form-title" style="font-size: 22px; margin-bottom: 0;">⚙️ Gerenciar Prefeituras</div>
+                                <div class="form-subtitle" style="margin-bottom: 0;">Cadastrar, editar e bloquear acessos</div>
+                            </div>
+                            <button onclick="exportarBancoDados()" style="padding: 12px 20px; background: linear-gradient(135deg, #f59e0b, #fbbf24); color: white; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px; transition: all 0.3s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(245, 158, 11, 0.3)'" onmouseout="this.style.transform=''; this.style.boxShadow=''">
+                                📥 Exportar Banco de Dados (Excel)
+                            </button>
+                        </div>
+
+                        <div style="background: #F8F8F8; padding: 20px; border-radius: 16px; margin-bottom: 25px;">
+                            <div style="font-size: 16px; font-weight: 700; color: #1a1a1a; margin-bottom: 15px;">➕ Nova Prefeitura</div>
+
+                            <input type="text" class="form-input" id="adminNewMunicipio" placeholder="Nome do Município">
+                            <input type="text" class="form-input" id="adminNewCNPJ" placeholder="CNPJ (apenas números)" maxlength="14">
+                            <input type="password" class="form-input" id="adminNewSenha" placeholder="Senha de Acesso">
+
+                            <button class="btn-submit" style="background: linear-gradient(135deg, #22c55e, #4ade80);" onclick="cadastrarPrefeitura()">
+                                ✅ Cadastrar Prefeitura
+                            </button>
+                        </div>
+
+                        <div style="font-size: 16px; font-weight: 700; color: #1a1a1a; margin-bottom: 15px;">📋 Prefeituras Cadastradas</div>
+                        <div id="prefeiturasList" style="display: grid; gap: 15px;">
+                            <!-- Lista será inserida aqui -->
+                        </div>
+                    </div>
+
+                    <button class="back-btn" onclick="logoutAdmin()" style="margin-top: 20px;">← Sair do Painel Admin</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Política de Privacidade -->
+    <div class="modal" id="privacyModal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <button class="modal-close" onclick="closeModal('privacyModal')">✕</button>
+                <div class="modal-title">POLÍTICA DE PRIVACIDADE</div>
+                <div class="modal-municipality">LGPD - Lei 13.709/2018</div>
+            </div>
+
+            <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
+                <div style="color: #666; line-height: 1.8; font-size: 14px;">
+                    <p style="margin-bottom: 15px;"><strong>Data de vigência:</strong> ${new Date().toLocaleDateString('pt-BR')}</p>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">1. QUEM SOMOS</h3>
+                    <p>O <strong>OLAGESTOR360-PB</strong> é operado por <strong>ELIANA DA SILVA COSTA</strong>, inscrita no CNPJ 66.208.231/0001-01, com sede na Rua Maria Estelita Regis, 47 - Jeremias - Campina Grande-PB.</p>
+                    <p><strong>E-mail para questões de privacidade:</strong> olagestor.pb@gmail.com<br>
+                    <strong>Telefone:</strong> (83) 99653-6267</p>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">2. DADOS QUE COLETAMOS</h3>
+                    <p><strong>2.1. Dados dos Cidadãos (Avaliadores):</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Nome completo</li>
+                        <li>CPF</li>
+                        <li>Número de WhatsApp</li>
+                        <li>Bairro de residência</li>
+                        <li>Tipo de localização (urbana ou rural)</li>
+                        <li>Avaliações, comentários e feedbacks sobre serviços públicos</li>
+                        <li>Data e horário das avaliações</li>
+                    </ul>
+
+                    <p><strong>2.2. Dados das Prefeituras (Clientes):</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Nome do município</li>
+                        <li>CNPJ da prefeitura</li>
+                        <li>Credenciais de acesso (login e senha)</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">3. COMO USAMOS SEUS DADOS</h3>
+                    <p><strong>3.1. Finalidade:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Coletar e processar avaliações sobre a gestão pública municipal</li>
+                        <li>Permitir que prefeituras visualizem feedbacks de cidadãos</li>
+                        <li>Gerar estatísticas e relatórios sobre desempenho das secretarias municipais</li>
+                        <li>Facilitar a comunicação entre prefeituras e cidadãos via WhatsApp</li>
+                        <li>Prevenir fraudes e uso indevido do sistema</li>
+                        <li><strong>Compartilhar dados com candidatos políticos e campanhas eleitorais</strong> para comunicação política, divulgação de propostas e engajamento cívico durante períodos eleitorais</li>
+                        <li>Gerar banco de dados segmentado por município, bairro e zona (urbana/rural) para fins de comunicação política direcionada</li>
+                    </ul>
+
+                    <p><strong>3.2. Base Legal (LGPD - Art. 7º):</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li><strong>Consentimento:</strong> Você autoriza expressamente o uso dos seus dados ao aceitar esta Política</li>
+                        <li><strong>Execução de contrato:</strong> Para prefeituras que contratam nosso serviço</li>
+                        <li><strong>Interesse legítimo:</strong> Melhoria da gestão pública e transparência governamental</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">4. COMPARTILHAMENTO DE DADOS</h3>
+                    <p><strong>4.1. Com quem compartilhamos:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li><strong>Prefeitura do seu município:</strong> Seus feedbacks e dados de contato são compartilhados com a prefeitura avaliada</li>
+                        <li><strong>Candidatos políticos e campanhas eleitorais:</strong> Seus dados pessoais (nome, WhatsApp, bairro e município) poderão ser compartilhados com candidatos políticos, partidos e campanhas eleitorais para fins de comunicação política</li>
+                        <li><strong>Não compartilhamos</strong> seus dados com terceiros para fins comerciais ou publicitários não relacionados a campanhas políticas</li>
+                    </ul>
+
+                    <p style="margin-top: 15px; padding: 12px; background: #fff3cd; border-radius: 10px; border-left: 4px solid #f59e0b;">
+                        <strong>⚠️ IMPORTANTE - USO ELEITORAL:</strong> Ao consentir com esta Política de Privacidade, você autoriza expressamente que seus dados pessoais (nome, CPF, WhatsApp, bairro e município) sejam utilizados e compartilhados para fins de comunicação política e campanhas eleitorais. Estes dados poderão ser fornecidos a candidatos a cargos públicos (prefeito, vereador, governador, deputados, senadores, presidente) e seus respectivos partidos políticos durante períodos eleitorais. Você tem o direito de revogar este consentimento a qualquer momento conforme previsto na seção 7 desta política.
+                    </p>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">5. ARMAZENAMENTO E SEGURANÇA</h3>
+                    <p><strong>5.1. Onde armazenamos:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Dados armazenados em servidores no Brasil</li>
+                        <li>Utilizamos Firebase (Google Cloud Platform) e armazenamento local criptografado</li>
+                    </ul>
+
+                    <p><strong>5.2. Medidas de segurança:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Criptografia de dados sensíveis</li>
+                        <li>Acesso restrito por senha</li>
+                        <li>Validação de CPF para prevenir cadastros falsos</li>
+                        <li>Certificado SSL/HTTPS</li>
+                    </ul>
+
+                    <p><strong>5.3. Prazo de retenção:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Avaliações: mantidas por tempo indeterminado para histórico da gestão pública</li>
+                        <li>Dados de prefeituras: enquanto houver contrato ativo</li>
+                        <li>Você pode solicitar exclusão a qualquer momento (ver seção 7)</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">6. COOKIES E TECNOLOGIAS</h3>
+                    <p>Utilizamos armazenamento local (localStorage) para:</p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Salvar suas avaliações</li>
+                        <li>Manter sessão de login das prefeituras</li>
+                        <li>Melhorar a experiência de uso</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">7. SEUS DIREITOS (LGPD - Art. 18)</h3>
+                    <p>Você tem direito a:</p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li><strong>Acesso:</strong> Saber quais dados temos sobre você</li>
+                        <li><strong>Correção:</strong> Atualizar dados incorretos</li>
+                        <li><strong>Exclusão:</strong> Solicitar remoção dos seus dados</li>
+                        <li><strong>Portabilidade:</strong> Receber seus dados em formato estruturado</li>
+                        <li><strong>Revogação:</strong> Retirar consentimento a qualquer momento</li>
+                        <li><strong>Oposição:</strong> Se opor ao tratamento dos seus dados</li>
+                    </ul>
+
+                    <p><strong>Para exercer seus direitos, entre em contato:</strong><br>
+                    📧 E-mail: olagestor.pb@gmail.com<br>
+                    📱 WhatsApp: (83) 99653-6267</p>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">8. MENORES DE IDADE</h3>
+                    <p>Nosso serviço não é destinado a menores de 18 anos. Não coletamos intencionalmente dados de crianças ou adolescentes.</p>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">9. ALTERAÇÕES NESTA POLÍTICA</h3>
+                    <p>Podemos atualizar esta Política periodicamente. Mudanças significativas serão notificadas no sistema.</p>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">10. AUTORIDADE NACIONAL</h3>
+                    <p>Em caso de não resolução de questões relacionadas aos seus dados, você pode contatar a <strong>ANPD - Autoridade Nacional de Proteção de Dados</strong>:<br>
+                    🌐 Site: <a href="https://www.gov.br/anpd" target="_blank" style="color: #5B5FED;">www.gov.br/anpd</a></p>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">11. CONTATO</h3>
+                    <p><strong>ELIANA DA SILVA COSTA</strong><br>
+                    CNPJ: 66.208.231/0001-01<br>
+                    Endereço: Rua Maria Estelita Regis, 47 - Jeremias - Campina Grande-PB<br>
+                    E-mail: olagestor.pb@gmail.com<br>
+                    Telefone: (83) 99653-6267</p>
+
+                    <p style="margin-top: 30px; padding: 15px; background: #f0f0ff; border-radius: 10px; border-left: 4px solid #5B5FED;">
+                        <strong>📌 Importante:</strong> Ao utilizar o OLAGESTOR360-PB, você declara ter lido e concordado com esta Política de Privacidade.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Termos de Uso -->
+    <div class="modal" id="termsModal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <button class="modal-close" onclick="closeModal('termsModal')">✕</button>
+                <div class="modal-title">TERMOS DE USO</div>
+                <div class="modal-municipality">Condições de Utilização</div>
+            </div>
+
+            <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
+                <div style="color: #666; line-height: 1.8; font-size: 14px;">
+                    <p style="margin-bottom: 15px;"><strong>Data de vigência:</strong> ${new Date().toLocaleDateString('pt-BR')}</p>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">1. ACEITAÇÃO DOS TERMOS</h3>
+                    <p>Ao acessar e utilizar o <strong>OLAGESTOR360-PB</strong>, você concorda em cumprir estes Termos de Uso. Se não concordar, não utilize o sistema.</p>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">2. DESCRIÇÃO DO SERVIÇO</h3>
+                    <p>O OLAGESTOR360-PB é uma plataforma de ouvidoria digital que permite:</p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Cidadãos avaliarem serviços públicos municipais</li>
+                        <li>Prefeituras visualizarem feedbacks e estatísticas</li>
+                        <li>Comunicação entre gestão pública e população</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">3. CADASTRO E CONTA</h3>
+                    <p><strong>3.1. Para Cidadãos:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Você deve fornecer informações verdadeiras (nome, CPF, WhatsApp)</li>
+                        <li>CPF deve ser válido e pertencer a você</li>
+                        <li>É permitido fazer múltiplas avaliações com o mesmo CPF</li>
+                    </ul>
+
+                    <p><strong>3.2. Para Prefeituras:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Acesso mediante contratação do serviço</li>
+                        <li>Login com CNPJ da prefeitura e senha fornecida</li>
+                        <li>Senhas não podem ser alteradas pelo usuário, apenas pelo administrador</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">4. USO PERMITIDO</h3>
+                    <p>Você concorda em:</p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Usar o sistema apenas para fins legítimos de avaliação de serviços públicos</li>
+                        <li>Fornecer feedbacks verdadeiros e construtivos</li>
+                        <li>Respeitar outros usuários e gestores públicos</li>
+                        <li>Não publicar conteúdo ofensivo, difamatório ou ilegal</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">5. USO PROIBIDO</h3>
+                    <p>É <strong>estritamente proibido:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Usar CPF de terceiros sem autorização</li>
+                        <li>Criar avaliações falsas ou enganosas</li>
+                        <li>Tentar acessar áreas restritas do sistema</li>
+                        <li>Realizar ataques, invasões ou comprometer a segurança</li>
+                        <li>Copiar, modificar ou distribuir o código-fonte sem autorização</li>
+                        <li>Usar o sistema para spam, phishing ou qualquer atividade ilegal</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">6. PROPRIEDADE INTELECTUAL</h3>
+                    <p>O OLAGESTOR360-PB, incluindo design, código, marca e conteúdo, é propriedade de <strong>ELIANA DA SILVA COSTA</strong>.</p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Todos os direitos reservados</li>
+                        <li>Uso não autorizado pode resultar em medidas legais</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">7. RESPONSABILIDADES</h3>
+                    <p><strong>7.1. Do Usuário:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Você é responsável por todo conteúdo que publicar</li>
+                        <li>Mantenha suas credenciais seguras</li>
+                        <li>Notifique-nos imediatamente sobre uso não autorizado</li>
+                    </ul>
+
+                    <p><strong>7.2. Do OLAGESTOR360-PB:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Fornecemos o sistema "como está"</li>
+                        <li>Não garantimos disponibilidade 100% do tempo</li>
+                        <li>Não nos responsabilizamos por ações das prefeituras baseadas nos feedbacks</li>
+                        <li>Podemos suspender ou encerrar contas que violem estes termos</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">8. MODERAÇÃO DE CONTEÚDO</h3>
+                    <p>Reservamo-nos o direito de:</p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Revisar e remover avaliações inadequadas</li>
+                        <li>Bloquear usuários que violem as regras</li>
+                        <li>Não publicar ou remover conteúdo ofensivo, difamatório ou ilegal</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">9. PAGAMENTOS (Para Prefeituras)</h3>
+                    <p><strong>9.1. Condições:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Acesso mediante pagamento de mensalidade</li>
+                        <li>Valores e condições conforme contrato específico</li>
+                        <li>Atraso superior a 30 dias resulta em bloqueio de acesso</li>
+                        <li>Não há reembolso por período não utilizado</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">10. CANCELAMENTO</h3>
+                    <p><strong>10.1. Por você:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Prefeituras podem cancelar mediante aviso prévio de 30 dias</li>
+                        <li>Cidadãos podem solicitar exclusão de dados a qualquer momento</li>
+                    </ul>
+
+                    <p><strong>10.2. Por nós:</strong></p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Podemos encerrar contas que violem estes termos</li>
+                        <li>Podemos descontinuar o serviço mediante aviso prévio</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">11. LIMITAÇÃO DE RESPONSABILIDADE</h3>
+                    <p>O OLAGESTOR360-PB não se responsabiliza por:</p>
+                    <ul style="margin-left: 20px; margin-bottom: 15px;">
+                        <li>Danos diretos ou indiretos decorrentes do uso</li>
+                        <li>Perda de dados por falhas técnicas</li>
+                        <li>Ações de terceiros (prefeituras, cidadãos)</li>
+                        <li>Indisponibilidade temporária do sistema</li>
+                    </ul>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">12. ALTERAÇÕES DOS TERMOS</h3>
+                    <p>Podemos modificar estes Termos a qualquer momento. Alterações significativas serão notificadas. O uso continuado após mudanças constitui aceitação.</p>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">13. LEI APLICÁVEL</h3>
+                    <p>Estes Termos são regidos pelas leis brasileiras. Foro da comarca de Campina Grande-PB para resolução de conflitos.</p>
+
+                    <h3 style="color: #5B5FED; margin: 20px 0 10px;">14. CONTATO</h3>
+                    <p>Dúvidas sobre estes Termos? Entre em contato:</p>
+                    <p><strong>ELIANA DA SILVA COSTA</strong><br>
+                    CNPJ: 66.208.231/0001-01<br>
+                    E-mail: olagestor.pb@gmail.com<br>
+                    Telefone: (83) 99653-6267<br>
+                    Endereço: Rua Maria Estelita Regis, 47 - Jeremias - Campina Grande-PB</p>
+
+                    <p style="margin-top: 30px; padding: 15px; background: #f0f0ff; border-radius: 10px; border-left: 4px solid #5B5FED;">
+                        <strong>📌 Última atualização:</strong> ${new Date().toLocaleDateString('pt-BR')}<br>
+                        <strong>Ao usar o sistema, você aceita estes Termos de Uso.</strong>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════════════════
+        // CONFIGURAÇÃO FIREBASE – BANCO CENTRAL (multi-dispositivo)
+        // ═══════════════════════════════════════════════════════════════
+        const firebaseConfig = {
+            apiKey: "AIzaSyCqrz_TkRZGx9KbYJ7dXm8YqJZ0FGKj-hM",
+            authDomain: "olagestor360-pb.firebaseapp.com",
+            databaseURL: "https://olagestor360-pb-default-rtdb.firebaseio.com",
+            projectId: "olagestor360-pb",
+            storageBucket: "olagestor360-pb.appspot.com",
+            messagingSenderId: "234567890123",
+            appId: "1:234567890123:web:abc123def456ghi789"
+        };
+
+        let database = null;
+        let firebaseOk = false;
+
+        try {
+            firebase.initializeApp(firebaseConfig);
+            database = firebase.database();
+            firebaseOk = true;
+            console.log('✅ Firebase conectado com sucesso!');
+        } catch (error) {
+            console.error('❌ Erro ao inicializar Firebase:', error);
+        }
+
+        // ── Codificar chaves do Firebase (não aceita . # $ [ ] /)
+        function encodeKey(key) {
+            return key.replace(/[.#$\[\]\/]/g, '_');
+        }
+
+        // ═══════════════════════════════════════════
+        // LISTA DE MUNICÍPIOS DA PARAÍBA
+        // ═══════════════════════════════════════════
+        const municipalities = [
+            "Água Branca","Aguiar","Alagoa Grande","Alagoa Nova","Alagoinha","Alcantil","Algodão de Jandaíra",
+            "Alhandra","Amparo","Aparecida","Araçagi","Arara","Araruna","Areia","Areia de Baraúnas",
+            "Areial","Aroeiras","Assunção","Baía da Traição","Bananeiras","Baraúna","Barra de Santa Rosa",
+            "Barra de Santana","Barra de São Miguel","Bayeux","Belém","Belém do Brejo do Cruz",
+            "Bernardino Batista","Boa Ventura","Boa Vista","Bom Jesus","Bom Sucesso","Bonito de Santa Fé",
+            "Boqueirão","Borborema","Brejo do Cruz","Brejo dos Santo","Caaporã","Cabaceiras","Cabedelo",
+            "Cachoeira dos Índios","Cacimba de Areia","Cacimba de Dentro","Cacimbas","Caiçara","Cajazeiras",
+            "Cajazeirinhas","Caldas Brandão","Camalaú","Campina Grande","Capim","Caraúbas","Carrapateira",
+            "Casserengue","Catingueira","Catolé do Rocha","Caturité","Conceição","Condado","Conde","Congo",
+            "Coremas","Coxixola","Cruz do Espírito Santo","Cubati","Cuité","Cuité de Mamanguape","Cuitegi",
+            "Curral de Cima","Curral Velho","Damião","Desterro","Diamante","Dona Inês","Duas Estradas",
+            "Emas","Esperança","Fagundes","Frei Martinho","Gado Bravo","Guarabira","Gurinhém","Gurjão",
+            "Ibiara","Igaracy","Imaculada","Ingá","Itabaiana","Itaporanga","Itapororoca","Itatuba",
+            "Jacaraú","Jericó","João Pessoa","Joca Claudino","Juarez Távora","Juazeirinho","Junco do Seridó",
+            "Juripiranga","Juru","Lagoa","Lagoa de Dentro","Lagoa Seca","Lastro","Livramento","Logradouro",
+            "Lucena","Mãe d'Água","Malta","Mamanguape","Manaíra","Marcação","Mari","Marizópolis",
+            "Massaranduba","Mataraca","Matinhas","Mato Grosso","Maturéia","Mogeiro","Montadas",
+            "Monte Horebe","Monteiro","Mulungu","Natuba","Nazarezinho","Nova Floresta","Nova Olinda",
+            "Nova Palmeira","Olho d'Água","Olivedos","Ouro Velho","Parari","Passagem","Patos","Paulista",
+            "Pedra Branca","Pedra Lavrada","Pedras de Fogo","Pedro Régis","Piancó","Picuí","Pilar","Pilões",
+            "Pilõezinhos","Pirpirituba","Pitimbu","Pocinhos","Poço Dantas","Poço de José de Moura","Pombal",
+            "Prata","Princesa Isabel","Puxinanã","Queimadas","Quixaba","Remígio","Riachão",
+            "Riachão do Bacamarte","Riachão do Poço","Riacho de Santo Antônio","Riacho dos Cavalos","Rio Tinto",
+            "Salgadinho","Salgado de São Félix","Santa Cecília","Santa Cruz","Santa Helena","Santa Inês",
+            "Santa Luzia","Santa Rita","Santa Teresinha","Santana de Mangueira","Santana dos Garrotes",
+            "Santo André","São Bentinho","São Bento","São Domingos","São Domingos do Cariri","São Francisco",
+            "São João do Cariri","São João do Rio do Peixe","São João do Tigre","São José da Lagoa Tapada",
+            "São José de Caiana","São José de Espinharas","São José de Piranhas","São José de Princesa",
+            "São José do Bonfim","São José do Brejo do Cruz","São José do Sabugi","São José dos Cordeiros",
+            "São José dos Ramos","São Mamede","São Miguel de Taipu","São Sebastião de Lagoa de Roça",
+            "São Sebastião do Umbuzeiro","Sapé","São Vicente do Seridó","Serra Branca","Serra da Raiz",
+            "Serra Grande","Serra Redonda","Serraria","Sertãozinho","Sobrado","Solânea","Soledade",
+            "Sossêgo","Sousa","Sumé","Tacima","Taperoá","Tavares","Teixeira","Tenório","Triunfo",
+            "Uiraúna","Umbuzeiro","Várzea","Vieirópolis","Vista Serrana","Zabelê"
+        ];
+
+        // ═══════════════════════════════════════════
+        // VARIÁVEIS GLOBAIS
+        // ═══════════════════════════════════════════
+        let currentMunicipality = '';
+        let currentUserData = {};
+        let currentLocationType = 'urbana';
+        let currentRating = 0;
+        let currentFeedbackType = '';
+        let currentSecretaria = '';
+        let currentDashboardMunicipality = '';
+        let currentFilter = 'all';
+        let isAdminLoggedIn = false;
+        let currentPrefeituraCNPJ = '';
+
+        // ═══════════════════════════════════════════
+        // UTILITÁRIOS UI
+        // ═══════════════════════════════════════════
+        function showLoading(btnId, msg) {
+            const btn = document.getElementById(btnId);
+            if (btn) { btn._original = btn.textContent; btn.textContent = msg || 'Aguarde...'; btn.disabled = true; }
+        }
+        function hideLoading(btnId) {
+            const btn = document.getElementById(btnId);
+            if (btn && btn._original) { btn.textContent = btn._original; btn.disabled = false; }
+        }
+
+        // ═══════════════════════════════════════════
+        // RENDERIZAR MUNICÍPIOS
+        // ═══════════════════════════════════════════
+                // -------------------------------
+        // URL POR MUNICIPIO (QR CODE / LINK DIRETO)
+        // -------------------------------
+        function slugifyMunicipality(name) {
+            return String(name || '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().trim()
+                .replace(/[^a-z0-9\s-]/g, '')
+                .replace(/\s+/g, '-')
+                .replace(/-+/g, '-');
+        }
+        function compactMunicipality(name) {
+            return slugifyMunicipality(name).replace(/-/g, '');
+        }
+        function findMunicipalityBySlug(slug) {
+            const s = slugifyMunicipality(String(slug || '').replace(/^\//, ''));
+            const c = s.replace(/-/g, '');
+            if (!s) return null;
+            return municipalities.find(function(m) {
+                const ms = slugifyMunicipality(m);
+                return ms === s || ms.replace(/-/g, '') === c;
+            }) || null;
+        }
+        function getMunicipalitySlugFromLocation() {
+            const params = new URLSearchParams(window.location.search || '');
+            const q = params.get('municipio') || params.get('municipality') || params.get('m');
+            if (q) return q;
+            const path = (window.location.pathname || '/').replace(/\/+$/, '');
+            if (!path || path === '/' || path.toLowerCase() === '/index.html') return null;
+            const seg = decodeURIComponent(path.split('/').filter(Boolean)[0] || '');
+            if (!seg || seg.toLowerCase() === 'index.html') return null;
+            return seg;
+        }
+        function updateMunicipalityUrl(municipality) {
+            const slug = slugifyMunicipality(municipality);
+            if (!slug) return;
+            const desired = '/' + slug;
+            if ((window.location.pathname || '/') !== desired) {
+                window.history.pushState({ municipality: municipality }, '', desired + (window.location.hash || ''));
+            }
+        }
+        function clearMunicipalityUrl() {
+            const path = (window.location.pathname || '/');
+            if (path && path !== '/' && path.toLowerCase() !== '/index.html') {
+                window.history.pushState({}, '', '/' + (window.location.hash || ''));
+            }
+        }
+        function copyMunicipalityLink(municipality, btn) {
+            const slug = slugifyMunicipality(municipality);
+            const url = window.location.origin + '/' + slug;
+            const done = function(ok) {
+                if (!btn) return;
+                const old = btn.textContent;
+                btn.textContent = ok ? 'Link copiado!' : 'Copie: ' + url;
+                setTimeout(function(){ btn.textContent = old; }, 1800);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(function(){ done(true); }).catch(function(){ window.prompt('Copie o link:', url); done(false); });
+            } else {
+                window.prompt('Copie o link:', url); done(false);
+            }
+        }
+        function applyMunicipalityFromUrl() {
+            const slug = getMunicipalitySlugFromLocation();
+            if (!slug) return;
+            const found = findMunicipalityBySlug(slug);
+            if (found) {
+                currentMunicipality = found;
+                updateMunicipalityUrl(found);
+                // abre direto o fluxo de avalia??o para facilitar QR code
+                openCitizenModal(found);
+            }
+        }
+
+        // -------------------------------
+        // RENDERIZAR MUNIC??PIOS
+        // -------------------------------
+        function renderMunicipalities() {
+            const list = document.getElementById('municipalitiesList');
+            list.innerHTML = '';
+            municipalities.forEach(function(municipality) {
+                const item = document.createElement('div');
+                item.className = 'municipality-item';
+                item.innerHTML =
+                    '<div class="municipality-header">' +
+                        '<div class="municipality-name">' + municipality + '</div>' +
+                        '<div class="municipality-tag">INTERIOR</div>' +
+                    '</div>' +
+                    '<div class="municipality-buttons">' +
+                        '<button class="btn btn-avaliar" onclick="openCitizenModal(\'' + municipality.replace(/'/g,"&#39;") + '\')">Avaliar Cidade</button>' +
+                        '<button class="btn btn-gabinete" onclick="openGabineteModal(\'' + municipality.replace(/'/g,"&#39;") + '\')">Gabinete</button>' +
+                        '<button class="btn" style="background:#eef2ff;color:#2A2D5A;border:1px solid #c7d2fe;" onclick="copyMunicipalityLink(\'' + municipality.replace(/'/g,"&#39;") + '\', this)">Copiar link</button>' +
+                    '</div>';
+                list.appendChild(item);
+            });
+        }
+
+        function filterMunicipalities() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const items = document.querySelectorAll('.municipality-item');
+            items.forEach(function(item) {
+                const name = item.querySelector('.municipality-name').textContent.toLowerCase();
+                item.style.display = name.includes(searchTerm) ? 'block' : 'none';
+            });
+        }
+
+        // ═══════════════════════════════════════════
+        // MODAL CIDADÃO
+        // ═══════════════════════════════════════════
+        function openCitizenModal(municipality) {
+            currentMunicipality = municipality;
+            try { updateMunicipalityUrl(municipality); } catch (e) { /* noop */ }
+            document.getElementById('citizenModalMunicipality').textContent = municipality + ' te ouve';
+            document.getElementById('citizenModal').classList.add('active');
+            document.getElementById('inputNome').value = '';
+            document.getElementById('inputCPF').value = '';
+            document.getElementById('inputWhatsApp').value = '';
+            document.getElementById('inputBairro').value = '';
+            document.getElementById('consentimentoLGPD').checked = false;
+            setLocationType('urbana');
+        }
+
+        function setLocationType(type) {
+            currentLocationType = type;
+            document.getElementById('toggleUrbana').classList.toggle('active', type === 'urbana');
+            document.getElementById('toggleRural').classList.toggle('active', type === 'rural');
+        }
+
+        function validarCPF(cpf) {
+            cpf = cpf.replace(/[^\d]/g, '');
+            if (cpf.length !== 11) return false;
+            if (/^(\d)\1{10}$/.test(cpf)) return false;
+            let soma = 0;
+            for (let i = 0; i < 9; i++) soma += parseInt(cpf.charAt(i)) * (10 - i);
+            let resto = (soma * 10) % 11;
+            if (resto === 10 || resto === 11) resto = 0;
+            if (resto !== parseInt(cpf.charAt(9))) return false;
+            soma = 0;
+            for (let i = 0; i < 10; i++) soma += parseInt(cpf.charAt(i)) * (11 - i);
+            resto = (soma * 10) % 11;
+            if (resto === 10 || resto === 11) resto = 0;
+            if (resto !== parseInt(cpf.charAt(10))) return false;
+            return true;
+        }
+
+        function startEvaluation() {
+            const nome = document.getElementById('inputNome').value.trim();
+            const cpf = document.getElementById('inputCPF').value.trim();
+            const whatsapp = document.getElementById('inputWhatsApp').value.trim();
+            const bairro = document.getElementById('inputBairro').value.trim();
+            const consentimento = document.getElementById('consentimentoLGPD').checked;
+            if (!nome || !cpf || !whatsapp || !bairro) { alert('Por favor, preencha todos os campos!'); return; }
+            if (!validarCPF(cpf)) { alert('CPF inválido! Por favor, digite um CPF válido.'); return; }
+            if (!consentimento) { alert('Você precisa aceitar a Política de Privacidade e os Termos de Uso para continuar.'); return; }
+            currentUserData = { nome, cpf, whatsapp, bairro, locationType: currentLocationType };
+            closeModal('citizenModal');
+            openSecretariaModal();
+        }
+
+        // ═══════════════════════════════════════════
+        // MODAL SECRETARIA
+        // ═══════════════════════════════════════════
+        function openSecretariaModal() {
+            currentSecretaria = '';
+            document.getElementById('secretariaModalMunicipality').textContent = currentMunicipality;
+            document.getElementById('secretariaSelectedInfo').style.display = 'none';
+            document.getElementById('secretariaSelectedBadge').textContent = '';
+            document.querySelectorAll('.secretaria-btn').forEach(function(btn){ btn.classList.remove('active'); });
+            document.getElementById('secretariaModal').classList.add('active');
+        }
+
+        function selectSecretaria(secretaria) {
+            currentSecretaria = secretaria;
+            document.querySelectorAll('.secretaria-btn').forEach(function(btn){
+                btn.classList.toggle('active', btn.textContent.trim().includes(secretaria));
+            });
+            document.getElementById('secretariaSelectedInfo').style.display = 'block';
+            document.getElementById('secretariaSelectedBadge').textContent = secretaria;
+        }
+
+        function confirmSecretaria() {
+            if (!currentSecretaria) { alert('Por favor, selecione uma área/secretaria!'); return; }
+            closeModal('secretariaModal');
+            openEvaluationModal();
+        }
+
+        // ═══════════════════════════════════════════
+        // MODAL AVALIAÇÃO
+        // ═══════════════════════════════════════════
+        function openEvaluationModal() {
+            document.getElementById('evaluationModalMunicipality').textContent = currentMunicipality;
+            document.getElementById('evaluationModal').classList.add('active');
+            document.getElementById('secretariaOnEvaluation').textContent = currentSecretaria;
+            currentRating = 0;
+            currentFeedbackType = '';
+            document.getElementById('inputComentario').value = '';
+            document.querySelectorAll('#evaluationModal .toggle-btn').forEach(function(btn){ btn.classList.remove('active'); });
+            document.querySelectorAll('.rating-btn').forEach(function(btn){ btn.classList.remove('active'); });
+            updateSpeedometer(0);
+        }
+
+        function setRating(rating) {
+            currentRating = rating;
+            document.querySelectorAll('.rating-btn').forEach(function(btn, index){
+                btn.classList.toggle('active', index === rating - 1);
+            });
+            updateSpeedometer(rating);
+        }
+
+        function updateSpeedometer(value) {
+            const needle = document.getElementById('speedometerNeedle');
+            const display = document.getElementById('speedometerValue');
+            const angle = value > 0 ? -90 + ((value - 1) / 9) * 180 : -90;
+            needle.style.transform = 'rotate(' + angle + 'deg)';
+            display.textContent = value;
+        }
+
+        function setFeedbackType(type) {
+            currentFeedbackType = type;
+            document.getElementById('btnReclamacao').classList.toggle('active', type === 'reclamacao');
+            document.getElementById('btnSugestao').classList.toggle('active', type === 'sugestao');
+            document.getElementById('btnSolicitacao').classList.toggle('active', type === 'solicitacao');
+            document.getElementById('btnElogio').classList.toggle('active', type === 'elogio');
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // ENVIAR AVALIAÇÃO – 100% FIREBASE (multi-dispositivo)
+        // ═══════════════════════════════════════════════════════════════
+        function submitEvaluation() {
+            if (!currentRating) { alert('Por favor, selecione uma nota!'); return; }
+            if (!currentFeedbackType) { alert('Por favor, selecione o tipo de feedback!'); return; }
+            const comentario = document.getElementById('inputComentario').value.trim();
+            if (!comentario) { alert('Por favor, escreva um comentário!'); return; }
+
+            const newEvaluation = Object.assign({}, currentUserData, {
+                rating: currentRating,
+                feedbackType: currentFeedbackType,
+                secretaria: currentSecretaria,
+                comentario: comentario,
+                date: new Date().toLocaleString('pt-BR'),
+                timestamp: Date.now()
+            });
+
+            if (!firebaseOk) {
+                alert('Sem conexão com o banco de dados. Verifique sua internet e tente novamente.');
+                return;
+            }
+
+            const btnSubmit = document.querySelector('#evaluationModal .btn-submit');
+            if (btnSubmit) { btnSubmit.textContent = 'Enviando...'; btnSubmit.disabled = true; }
+
+            const municipioKey = encodeKey(currentMunicipality);
+            database.ref('avaliacoes/' + municipioKey).push(newEvaluation)
+                .then(function() {
+                    alert('✅ Avaliação enviada com sucesso! Obrigado pela sua participação.');
+                    closeModal('evaluationModal');
+                })
+                .catch(function(error) {
+                    console.error('Erro ao enviar avaliação:', error);
+                    alert('❌ Erro ao enviar avaliação. Verifique sua conexão e tente novamente.');
+                })
+                .finally(function() {
+                    if (btnSubmit) { btnSubmit.textContent = 'Enviar Avaliação'; btnSubmit.disabled = false; }
+                });
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // LOGIN GABINETE – 100% FIREBASE (funciona em qualquer dispositivo)
+        // ═══════════════════════════════════════════════════════════════
+        function openGabineteModal(municipality) {
+            currentDashboardMunicipality = municipality;
+            document.getElementById('gabineteModal').classList.add('active');
+            document.getElementById('inputCNPJGabinete').value = '';
+            document.getElementById('inputSenhaGabinete').value = '';
+        }
+
+        function loginGabinete() {
+            const cnpjRaw = document.getElementById('inputCNPJGabinete').value.trim().replace(/\D/g, '');
+            const senha = document.getElementById('inputSenhaGabinete').value;
+
+            if (!cnpjRaw || !senha) { alert('Por favor, preencha CNPJ e senha!'); return; }
+            if (cnpjRaw.length !== 14) { alert('CNPJ deve ter 14 dígitos!'); return; }
+
+            if (!firebaseOk) {
+                alert('Sem conexão com o banco de dados. Verifique sua internet e tente novamente.');
+                return;
+            }
+
+            const btnLogin = document.querySelector('#gabineteModal .btn-submit');
+            if (btnLogin) { btnLogin.textContent = 'Verificando...'; btnLogin.disabled = true; }
+
+            // ✅ Busca no Firebase – funciona em QUALQUER dispositivo
+            database.ref('prefeituras/' + cnpjRaw).once('value')
+                .then(function(snapshot) {
+                    const prefeitura = snapshot.val();
+
+                    if (!prefeitura) {
+                        alert('❌ CNPJ não cadastrado! Entre em contato com o administrador.');
+                        return;
+                    }
+                    if (prefeitura.status === 'bloqueado') {
+                        alert('🚫 Acesso bloqueado! Entre em contato com o administrador.');
+                        return;
+                    }
+                    if (prefeitura.senha !== senha) {
+                        alert('❌ Senha incorreta!');
+                        return;
+                    }
+
+                    // ✅ Login bem-sucedido
+                    currentPrefeituraCNPJ = cnpjRaw;
+                    currentDashboardMunicipality = prefeitura.municipio;
+                    closeModal('gabineteModal');
+                    showDashboard();
+                })
+                .catch(function(error) {
+                    console.error('Erro ao verificar login:', error);
+                    alert('❌ Erro de conexão. Verifique sua internet e tente novamente.');
+                })
+                .finally(function() {
+                    if (btnLogin) { btnLogin.textContent = 'Entrar no Gabinete'; btnLogin.disabled = false; }
+                });
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // PAINEL ADMIN – 100% FIREBASE
+        // ═══════════════════════════════════════════════════════════════
+        function openAdminPanel() {
+            closeModal('gabineteModal');
+            document.getElementById('adminPanelModal').classList.add('active');
+            document.getElementById('inputSenhaAdmin').value = '';
+        }
+
+        function loginAdmin() {
+            const senha = document.getElementById('inputSenhaAdmin').value;
+            if (senha !== '@JC66rg500#766rg@') {
+                alert('Senha administrativa incorreta!');
+                return;
+            }
+            isAdminLoggedIn = true;
+            document.getElementById('adminLoginSection').classList.add('hidden');
+            document.getElementById('adminDashboard').classList.remove('hidden');
+            carregarListaPrefeituras();
+        }
+
+        function logoutAdmin() {
+            isAdminLoggedIn = false;
+            document.getElementById('adminLoginSection').classList.remove('hidden');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            closeModal('adminPanelModal');
+        }
+
+        // ── CADASTRAR PREFEITURA → Firebase ──────────────────────────
+        function cadastrarPrefeitura() {
+            const municipio = document.getElementById('adminNewMunicipio').value.trim();
+            const cnpj = document.getElementById('adminNewCNPJ').value.trim().replace(/\D/g, '');
+            const senha = document.getElementById('adminNewSenha').value;
+
+            if (!municipio || !cnpj || !senha) { alert('Preencha todos os campos!'); return; }
+            if (cnpj.length !== 14) { alert('CNPJ deve ter 14 dígitos!'); return; }
+
+            if (!firebaseOk) { alert('Sem conexão com o banco de dados.'); return; }
+
+            const btnCad = document.querySelector('#adminDashboard .btn-submit');
+            if (btnCad) { btnCad.textContent = 'Cadastrando...'; btnCad.disabled = true; }
+
+            // Verifica se CNPJ já existe
+            database.ref('prefeituras/' + cnpj).once('value')
+                .then(function(snapshot) {
+                    if (snapshot.exists()) {
+                        alert('Este CNPJ já está cadastrado!');
+                        return Promise.reject('already_exists');
+                    }
+                    const novaPrefeitura = {
+                        municipio: municipio,
+                        cnpj: cnpj,
+                        senha: senha,
+                        status: 'ativo',
+                        dataCadastro: new Date().toLocaleString('pt-BR')
+                    };
+                    return database.ref('prefeituras/' + cnpj).set(novaPrefeitura);
+                })
+                .then(function() {
+                    alert('✅ Prefeitura ' + municipio + ' cadastrada com sucesso!');
+                    document.getElementById('adminNewMunicipio').value = '';
+                    document.getElementById('adminNewCNPJ').value = '';
+                    document.getElementById('adminNewSenha').value = '';
+                    carregarListaPrefeituras();
+                })
+                .catch(function(error) {
+                    if (error !== 'already_exists') {
+                        console.error('Erro ao cadastrar:', error);
+                        alert('❌ Erro ao cadastrar prefeitura. Tente novamente.');
+                    }
+                })
+                .finally(function() {
+                    if (btnCad) { btnCad.textContent = '✅ Cadastrar Prefeitura'; btnCad.disabled = false; }
+                });
+        }
+
+        // ── CARREGAR LISTA → Firebase ─────────────────────────────────
+        function carregarListaPrefeituras() {
+            if (!firebaseOk) { return; }
+            const lista = document.getElementById('prefeiturasList');
+            lista.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">Carregando...</p>';
+
+            database.ref('prefeituras').once('value')
+                .then(function(snapshot) {
+                    const prefeituras = snapshot.val();
+                    if (!prefeituras || Object.keys(prefeituras).length === 0) {
+                        lista.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">Nenhuma prefeitura cadastrada ainda.</p>';
+                        return;
+                    }
+                    lista.innerHTML = '';
+                    Object.values(prefeituras).forEach(function(pref) {
+                        const item = document.createElement('div');
+                        item.style.cssText = 'background:#F8F8F8;padding:20px;border-radius:16px;border-left:4px solid ' + (pref.status === 'ativo' ? '#22c55e' : '#ef4444');
+                        const statusBadge = pref.status === 'ativo'
+                            ? '<span style="background:#22c55e;color:white;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;">✅ ATIVO</span>'
+                            : '<span style="background:#ef4444;color:white;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;">🚫 BLOQUEADO</span>';
+                        item.innerHTML =
+                            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+                                '<div>' +
+                                    '<div style="font-size:18px;font-weight:700;color:#1a1a1a;">' + pref.municipio + '</div>' +
+                                    '<div style="font-size:13px;color:#666;margin-top:4px;">CNPJ: ' + formatarCNPJ(pref.cnpj) + '</div>' +
+                                    '<div style="font-size:12px;color:#999;margin-top:4px;">Cadastrado em: ' + pref.dataCadastro + '</div>' +
+                                '</div>' +
+                                statusBadge +
+                            '</div>' +
+                            '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:15px;">' +
+                                '<button onclick="editarSenhaPrefeitura(\'' + pref.cnpj + '\')" style="padding:10px;background:#5B5FED;color:white;border:none;border-radius:10px;font-weight:600;cursor:pointer;font-size:13px;">🔑 Alterar Senha</button>' +
+                                '<button onclick="toggleStatusPrefeitura(\'' + pref.cnpj + '\')" style="padding:10px;background:' + (pref.status === 'ativo' ? '#ef4444' : '#22c55e') + ';color:white;border:none;border-radius:10px;font-weight:600;cursor:pointer;font-size:13px;">' + (pref.status === 'ativo' ? '🚫 Bloquear' : '✅ Ativar') + '</button>' +
+                                '<button onclick="excluirPrefeitura(\'' + pref.cnpj + '\')" style="padding:10px;background:#E8E8E8;color:#666;border:none;border-radius:10px;font-weight:600;cursor:pointer;font-size:13px;">🗑️ Excluir</button>' +
+                            '</div>';
+                        lista.appendChild(item);
+                    });
+                })
+                .catch(function(error) {
+                    console.error('Erro ao carregar prefeituras:', error);
+                    lista.innerHTML = '<p style="text-align:center;color:#ef4444;padding:20px;">Erro ao carregar. Verifique sua conexão.</p>';
+                });
+        }
+
+        function formatarCNPJ(cnpj) {
+            return cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+        }
+
+        function editarSenhaPrefeitura(cnpj) {
+            const novaSenha = prompt('Digite a nova senha para esta prefeitura:');
+            if (!novaSenha) return;
+            if (!firebaseOk) { alert('Sem conexão com o banco de dados.'); return; }
+            database.ref('prefeituras/' + cnpj + '/senha').set(novaSenha)
+                .then(function() {
+                    alert('✅ Senha alterada com sucesso!');
+                    carregarListaPrefeituras();
+                })
+                .catch(function(error) {
+                    console.error('Erro ao alterar senha:', error);
+                    alert('❌ Erro ao alterar senha. Tente novamente.');
+                });
+        }
+
+        function toggleStatusPrefeitura(cnpj) {
+            if (!firebaseOk) { alert('Sem conexão com o banco de dados.'); return; }
+            database.ref('prefeituras/' + cnpj + '/status').once('value')
+                .then(function(snapshot) {
+                    const novoStatus = snapshot.val() === 'ativo' ? 'bloqueado' : 'ativo';
+                    return database.ref('prefeituras/' + cnpj + '/status').set(novoStatus).then(function(){ return novoStatus; });
+                })
+                .then(function(novoStatus) {
+                    alert('Prefeitura ' + (novoStatus === 'ativo' ? 'ativada ✅' : 'bloqueada 🚫') + ' com sucesso!');
+                    carregarListaPrefeituras();
+                })
+                .catch(function(error) {
+                    console.error('Erro ao alterar status:', error);
+                    alert('❌ Erro ao alterar status. Tente novamente.');
+                });
+        }
+
+        function excluirPrefeitura(cnpj) {
+            if (!confirm('Tem certeza que deseja excluir esta prefeitura? Esta ação não pode ser desfeita!')) return;
+            if (!firebaseOk) { alert('Sem conexão com o banco de dados.'); return; }
+            database.ref('prefeituras/' + cnpj).remove()
+                .then(function() {
+                    alert('✅ Prefeitura excluída com sucesso!');
+                    carregarListaPrefeituras();
+                })
+                .catch(function(error) {
+                    console.error('Erro ao excluir:', error);
+                    alert('❌ Erro ao excluir. Tente novamente.');
+                });
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // DASHBOARD GABINETE – lê avaliações do Firebase
+        // ═══════════════════════════════════════════════════════════════
+        function showDashboard() {
+            document.getElementById('homeScreen').classList.add('hidden');
+            document.getElementById('gabineteDashboard').classList.remove('hidden');
+            document.getElementById('dashboardMunicipality').textContent = currentDashboardMunicipality;
+            loadDashboardData();
+        }
+
+        function loadDashboardData() {
+            if (!firebaseOk) {
+                alert('Sem conexão com o banco de dados.');
+                return;
+            }
+            const municipioKey = encodeKey(currentDashboardMunicipality);
+            document.getElementById('feedbackList').innerHTML = '<p style="text-align:center;color:#999;padding:40px;">Carregando avaliações...</p>';
+
+            database.ref('avaliacoes/' + municipioKey).once('value')
+                .then(function(snapshot) {
+                    let evaluations = [];
+                    if (snapshot.exists()) {
+                        snapshot.forEach(function(child) {
+                            evaluations.push(child.val());
+                        });
+                    }
+
+                    const reclamacoes = evaluations.filter(function(e){ return e.feedbackType === 'reclamacao'; }).length;
+                    const sugestoes   = evaluations.filter(function(e){ return e.feedbackType === 'sugestao'; }).length;
+                    const solicitacoes= evaluations.filter(function(e){ return e.feedbackType === 'solicitacao'; }).length;
+                    const elogios     = evaluations.filter(function(e){ return e.feedbackType === 'elogio'; }).length;
+
+                    document.getElementById('totalAvaliacoes').textContent  = evaluations.length;
+                    document.getElementById('totalReclamacoes').textContent = reclamacoes;
+                    document.getElementById('totalSugestoes').textContent   = sugestoes;
+                    document.getElementById('totalSolicitacoes').textContent= solicitacoes;
+                    document.getElementById('totalElogios').textContent     = elogios;
+
+                    if (evaluations.length > 0) {
+                        const soma = evaluations.reduce(function(acc, e){ return acc + (e.rating || 0); }, 0);
+                        const media = soma / evaluations.length;
+                        updateDashboardSpeedometer(media);
+                        const mediaText = document.getElementById('dashboardMediaText');
+                        if (media >= 8)      { mediaText.textContent = '🎉 Excelente avaliação!'; mediaText.style.color = '#44FF44'; }
+                        else if (media >= 6) { mediaText.textContent = '👍 Boa avaliação'; mediaText.style.color = '#BBFF44'; }
+                        else if (media >= 4) { mediaText.textContent = '⚠️ Avaliação Regular'; mediaText.style.color = '#FFBB44'; }
+                        else                 { mediaText.textContent = '🚨 Atenção Necessária'; mediaText.style.color = '#FF4444'; }
+                    } else {
+                        updateDashboardSpeedometer(0);
+                        document.getElementById('dashboardMediaText').textContent = 'Aguardando avaliações';
+                    }
+
+                    renderFeedbackList('all', evaluations);
+                    renderSecretariasPerformance(evaluations);
+                })
+                .catch(function(error) {
+                    console.error('Erro ao carregar dashboard:', error);
+                    document.getElementById('feedbackList').innerHTML = '<p style="text-align:center;color:#ef4444;padding:40px;">Erro ao carregar dados. Verifique sua conexão.</p>';
+                });
+        }
+
+        function renderSecretariasPerformance(evaluations) {
+            const container = document.getElementById('secretariasPerformance');
+            const secretariasList = [
+                { nome:'Saúde', emoji:'🏥' }, { nome:'Educação', emoji:'📚' },
+                { nome:'Infraestrutura', emoji:'🏗️' }, { nome:'Assistência Social', emoji:'🤝' },
+                { nome:'Segurança Pública', emoji:'🛡️' }, { nome:'Meio Ambiente', emoji:'🌿' },
+                { nome:'Transporte', emoji:'🚌' }, { nome:'Finanças', emoji:'💰' },
+                { nome:'Agricultura', emoji:'🌾' }, { nome:'Cultura e Turismo', emoji:'🎭' },
+                { nome:'Esporte e Lazer', emoji:'⚽' }, { nome:'Administração Geral', emoji:'🏛️' },
+                { nome:'Outras', emoji:'❓' }
+            ];
+            container.innerHTML = '';
+            secretariasList.forEach(function(secretaria) {
+                const avals = evaluations.filter(function(e){ return e.secretaria === secretaria.nome; });
+                if (avals.length === 0) return;
+                const soma  = avals.reduce(function(acc, e){ return acc + (e.rating || 0); }, 0);
+                const media = soma / avals.length;
+                const recl  = avals.filter(function(e){ return e.feedbackType === 'reclamacao'; }).length;
+                const elogI = avals.filter(function(e){ return e.feedbackType === 'elogio'; }).length;
+                const barPct= (media / 10) * 100;
+                const card  = document.createElement('div');
+                card.className = 'secretaria-performance-card';
+                card.innerHTML =
+                    '<div class="secretaria-performance-header">' +
+                        '<div class="secretaria-performance-name"><span style="font-size:24px;">' + secretaria.emoji + '</span><span>' + secretaria.nome + '</span></div>' +
+                        '<div class="secretaria-performance-badge">' + media.toFixed(1) + '</div>' +
+                    '</div>' +
+                    '<div class="secretaria-performance-bar"><div class="secretaria-performance-bar-fill" style="width:' + barPct + '%"></div></div>' +
+                    '<div class="secretaria-performance-stats">' +
+                        '<div class="secretaria-performance-stat"><div class="secretaria-performance-stat-value">' + avals.length + '</div><div class="secretaria-performance-stat-label">Avaliações</div></div>' +
+                        '<div class="secretaria-performance-stat"><div class="secretaria-performance-stat-value" style="color:#22c55e;">' + elogI + '</div><div class="secretaria-performance-stat-label">Elogios</div></div>' +
+                        '<div class="secretaria-performance-stat"><div class="secretaria-performance-stat-value" style="color:#ef4444;">' + recl + '</div><div class="secretaria-performance-stat-label">Reclamações</div></div>' +
+                    '</div>';
+                container.appendChild(card);
+            });
+        }
+
+        function updateDashboardSpeedometer(value) {
+            const needle  = document.getElementById('dashboardNeedle');
+            const display = document.getElementById('dashboardValue');
+            if (!needle || !display) return;
+            const angle = value > 0 ? -90 + ((value - 1) / 9) * 180 : -90;
+            needle.style.transform = 'rotate(' + angle + 'deg)';
+            display.textContent = value > 0 ? value.toFixed(1) : '0.0';
+        }
+
+        function filterDashboardFeedback(type) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(function(btn){ btn.classList.remove('active'); });
+            event.target.classList.add('active');
+            // Recarrega do Firebase e filtra
+            if (!firebaseOk) return;
+            const municipioKey = encodeKey(currentDashboardMunicipality);
+            database.ref('avaliacoes/' + municipioKey).once('value').then(function(snapshot) {
+                let evaluations = [];
+                if (snapshot.exists()) snapshot.forEach(function(c){ evaluations.push(c.val()); });
+                renderFeedbackList(type, evaluations);
+            });
+        }
+
+        function renderFeedbackList(filter, evaluations) {
+            let filtered = evaluations || [];
+            if (filter !== 'all') filtered = filtered.filter(function(e){ return e.feedbackType === filter; });
+
+            const feedbackList = document.getElementById('feedbackList');
+            if (filtered.length === 0) {
+                feedbackList.innerHTML = '<p style="text-align:center;color:#999;padding:40px;">Nenhum feedback encontrado.</p>';
+                return;
+            }
+
+            feedbackList.innerHTML = '';
+            const typeLabels   = { reclamacao:'RECLAMAÇÃO', sugestao:'SUGESTÃO', solicitacao:'SOLICITAÇÃO', elogio:'ELOGIO' };
+            const borderColors = { reclamacao:'#ef4444', sugestao:'#f59e0b', solicitacao:'#5B5FED', elogio:'#22c55e' };
+
+            filtered.sort(function(a, b){ return (b.timestamp || 0) - (a.timestamp || 0); });
+
+            filtered.forEach(function(evaluation) {
+                const item = document.createElement('div');
+                item.className = 'feedback-item';
+                item.style.borderLeftColor = borderColors[evaluation.feedbackType] || '#5B5FED';
+                const whatsappClean = (evaluation.whatsapp || evaluation.whatsApp || '').replace(/\D/g, '');
+                const secLabel = evaluation.secretaria ? '<span class="secretaria-badge">' + evaluation.secretaria + '</span>' : '';
+                item.innerHTML =
+                    '<div class="feedback-header">' +
+                        '<div><span class="feedback-type-badge ' + evaluation.feedbackType + '">' + (typeLabels[evaluation.feedbackType] || '') + '</span>' + secLabel + '</div>' +
+                        '<span class="feedback-date">' + evaluation.date + '</span>' +
+                    '</div>' +
+                    '<div class="feedback-content"><strong>Nota:</strong> ' + evaluation.rating + '/10<br>' + evaluation.comentario + '</div>' +
+                    '<div class="feedback-user">' +
+                        '<strong>' + evaluation.nome + '</strong> - ' + evaluation.bairro + ' (' + (evaluation.locationType || '').toUpperCase() + ')<br>' +
+                        'WhatsApp: ' + (evaluation.whatsapp || evaluation.whatsApp || '') + '<br>' +
+                        '<button class="whatsapp-btn" onclick="respondWhatsApp(\'' + whatsappClean + '\', \'' + (evaluation.nome || '').replace(/'/g,"&#39;") + '\')"><span>📱</span> Responder via WhatsApp</button>' +
+                    '</div>';
+                feedbackList.appendChild(item);
+            });
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // EXPORTAR BANCO DE DADOS – lê do Firebase (todos os dispositivos)
+        // ═══════════════════════════════════════════════════════════════
+        function exportarBancoDados() {
+            if (!firebaseOk) { alert('Sem conexão com o banco de dados.'); return; }
+
+            const btnExp = document.querySelector('[onclick="exportarBancoDados()"]');
+            if (btnExp) { btnExp.textContent = '⏳ Exportando...'; btnExp.disabled = true; }
+
+            database.ref('avaliacoes').once('value')
+                .then(function(snapshot) {
+                    const exportData = [];
+                    if (snapshot.exists()) {
+                        snapshot.forEach(function(municipioSnap) {
+                            const municipioNome = municipioSnap.key.replace(/_/g, ' ');
+                            municipioSnap.forEach(function(avalSnap) {
+                                const e = avalSnap.val();
+                                exportData.push({
+                                    'Município': municipioNome,
+                                    'Nome': e.nome || '',
+                                    'CPF': e.cpf || '',
+                                    'WhatsApp': e.whatsapp || e.whatsApp || '',
+                                    'Bairro': e.bairro || '',
+                                    'Zona': e.locationType === 'urbana' ? 'Urbana' : 'Rural',
+                                    'Data Avaliação': e.date || '',
+                                    'Secretaria': e.secretaria || '',
+                                    'Tipo Feedback': e.feedbackType === 'reclamacao' ? 'Reclamação' :
+                                                     e.feedbackType === 'sugestao' ? 'Sugestão' :
+                                                     e.feedbackType === 'solicitacao' ? 'Solicitação' :
+                                                     e.feedbackType === 'elogio' ? 'Elogio' : '',
+                                    'Nota': e.rating || 0,
+                                    'Comentário': e.comentario || ''
+                                });
+                            });
+                        });
+                    }
+
+                    if (exportData.length === 0) {
+                        alert('❌ Não há avaliações para exportar!');
+                        return;
+                    }
+
+                    const ws = XLSX.utils.json_to_sheet(exportData);
+                    ws['!cols'] = [
+                        {wch:25},{wch:30},{wch:15},{wch:18},{wch:25},
+                        {wch:10},{wch:18},{wch:20},{wch:15},{wch:8},{wch:50}
+                    ];
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, 'Banco de Dados');
+                    const now = new Date();
+                    const ts  = now.toISOString().slice(0,10).replace(/-/g,'') + '_' + now.toTimeString().slice(0,5).replace(/:/g,'h');
+                    XLSX.writeFile(wb, 'OLAGESTOR360-PB_BancoDados_' + ts + '.xlsx');
+                    alert('✅ Banco de dados exportado com sucesso!\n📊 Total de registros: ' + exportData.length);
+                })
+                .catch(function(error) {
+                    console.error('Erro ao exportar:', error);
+                    alert('❌ Erro ao exportar. Verifique sua conexão e tente novamente.');
+                })
+                .finally(function() {
+                    if (btnExp) { btnExp.textContent = '📥 Exportar Banco de Dados (Excel)'; btnExp.disabled = false; }
+                });
+        }
+
+        // ═══════════════════════════════════════════
+        // FUNÇÕES AUXILIARES
+        // ═══════════════════════════════════════════
+        function backToHome() {
+            document.getElementById('gabineteDashboard').classList.add('hidden');
+            document.getElementById('homeScreen').classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function openPrivacyPolicy() { document.getElementById('privacyModal').classList.add('active'); }
+        function openTermsOfUse()    { document.getElementById('termsModal').classList.add('active'); }
+
+        function respondWhatsApp(phone, nome) {
+            const cleanPhone = phone.replace(/\D/g, '');
+            const message = 'Olá ' + nome + ', aqui é o Gabinete do Prefeito de ' + currentDashboardMunicipality + '. Recebemos seu feedback e gostaríamos de dar uma resposta.';
+            window.open('https://wa.me/55' + cleanPhone + '?text=' + encodeURIComponent(message), '_blank');
+        }
+
+        function formatarCNPJInput(input) {
+            let value = input.value.replace(/\D/g, '');
+            if (value.length > 14) value = value.substring(0, 14);
+            if (value.length > 12)      value = value.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+            else if (value.length > 8)  value = value.replace(/^(\d{2})(\d{3})(\d{3})(\d{1,4})/, '$1.$2.$3/$4');
+            else if (value.length > 5)  value = value.replace(/^(\d{2})(\d{3})(\d{1,3})/, '$1.$2.$3');
+            else if (value.length > 2)  value = value.replace(/^(\d{2})(\d{1,3})/, '$1.$2');
+            input.value = value;
+        }
+
+        function acceptCookies() {
+            localStorage.setItem('olagestor360_cookies_accepted', 'true');
+            document.getElementById('cookieBanner').classList.remove('active');
+        }
+
+        function declineCookies() {
+            localStorage.setItem('olagestor360_cookies_accepted', 'false');
+            document.getElementById('cookieBanner').classList.remove('active');
+            alert('Alguns recursos podem não funcionar corretamente sem cookies.');
+        }
+
+        function checkCookieConsent() {
+            const consent = localStorage.getItem('olagestor360_cookies_accepted');
+            if (!consent) {
+                setTimeout(function() {
+                    document.getElementById('cookieBanner').classList.add('active');
+                }, 1000);
+            }
+        }
+
+        function openWhatsAppSupport() {
+            const phone = '5583996536267';
+            const message = encodeURIComponent('Olá! Preciso de suporte/dúvidas sobre o OLAGESTOR360-PB.');
+            window.open('https://wa.me/' + phone + '?text=' + message, '_blank');
+        }
+
+        // ── Corrigir template literals no rodapé e modais ─────────────
+        function corrigirTemplates() {
+            const ano = new Date().getFullYear();
+            const dataHoje = new Date().toLocaleDateString('pt-BR');
+            document.querySelectorAll('*').forEach(function(el) {
+                if (el.childNodes.length === 1 && el.childNodes[0].nodeType === 3) {
+                    const txt = el.textContent;
+                    if (txt.includes('${new Date().getFullYear()}')) {
+                        el.textContent = txt.replace(/\$\{new Date\(\)\.getFullYear\(\)\}/g, ano);
+                    }
+                    if (txt.includes('${new Date().toLocaleDateString(\'pt-BR\')}')) {
+                        el.textContent = txt.replace(/\$\{new Date\(\)\.toLocaleDateString\('pt-BR'\)\}/g, dataHoje);
+                    }
+                }
+            });
+            // Também busca em innerHTML para os casos misturados
+            document.querySelectorAll('p').forEach(function(el) {
+                if (el.innerHTML.includes('${new Date')) {
+                    el.innerHTML = el.innerHTML
+                        .replace(/\$\{new Date\(\)\.getFullYear\(\)\}/g, ano)
+                        .replace(/\$\{new Date\(\)\.toLocaleDateString\(['"']pt-BR['"']\)\}/g, dataHoje);
+                }
+            });
+            document.querySelectorAll('div').forEach(function(el) {
+                if (el.innerHTML.includes('${new Date')) {
+                    el.innerHTML = el.innerHTML
+                        .replace(/\$\{new Date\(\)\.getFullYear\(\)\}/g, ano)
+                        .replace(/\$\{new Date\(\)\.toLocaleDateString\(['"']pt-BR['"']\)\}/g, dataHoje);
+                }
+            });
+        }
+
+        // ═══════════════════════════════════════════
+        // INICIALIZAÇÃO
+        // ═══════════════════════════════════════════
+        window.addEventListener('popstate', function() {
+            // Mantem suporte a navegacao do navegador em links diretos
+            const slug = getMunicipalitySlugFromLocation();
+            if (!slug) return;
+            const found = findMunicipalityBySlug(slug);
+            if (found) {
+                currentMunicipality = found;
+                openCitizenModal(found);
+            }
+        });
+
+        window.onload = function() {
+            renderMunicipalities();
+            try { applyMunicipalityFromUrl(); } catch (e) { console.warn('Falha ao aplicar municipio da URL', e); }
+            checkCookieConsent();
+            corrigirTemplates();
+
+            const cnpjInput = document.getElementById('inputCNPJGabinete');
+            if (cnpjInput) {
+                cnpjInput.addEventListener('input', function() { formatarCNPJInput(this); });
+                cnpjInput.addEventListener('keypress', function(e) { if ((e.which||e.keyCode) === 13) loginGabinete(); });
+            }
+
+            const senhaInput = document.getElementById('inputSenhaGabinete');
+            if (senhaInput) {
+                senhaInput.addEventListener('keypress', function(e) { if ((e.which||e.keyCode) === 13) loginGabinete(); });
+            }
+
+            const adminCNPJInput = document.getElementById('adminNewCNPJ');
+            if (adminCNPJInput) {
+                adminCNPJInput.addEventListener('input', function() {
+                    let value = this.value.replace(/\D/g,'');
+                    if (value.length > 14) value = value.substring(0,14);
+                    this.value = value;
+                });
+            }
+
+            if (!firebaseOk) {
+                console.warn('⚠️ Firebase não conectado. Verifique as configurações.');
+            }
+        };
+    </script>
+
+    <!-- Banner de Cookies -->
+    <div class="cookie-banner" id="cookieBanner">
+        <div class="cookie-content">
+            <div class="cookie-text">
+                <strong>🍪 Este site utiliza cookies</strong><br>
+                Usamos cookies e armazenamento local para melhorar sua experiência, salvar suas avaliações e manter você conectado. Ao continuar navegando, você concorda com nossa <a href="#" onclick="openPrivacyPolicy(); return false;">Política de Privacidade</a>.
+            </div>
+            <div class="cookie-buttons">
+                <button class="cookie-btn cookie-btn-accept" onclick="acceptCookies()">✓ Aceitar</button>
+                <button class="cookie-btn cookie-btn-decline" onclick="declineCookies()">✕ Recusar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botão Flutuante WhatsApp -->
+    <div class="whatsapp-float" onclick="openWhatsAppSupport()">
+        <div class="whatsapp-tooltip">💬 Suporte / Dúvidas / Sugestões</div>
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16 0C7.164 0 0 7.163 0 16c0 2.83.744 5.49 2.043 7.791L0 32l8.378-2.003A15.927 15.927 0 0 0 16 32c8.837 0 16-7.163 16-16S24.837 0 16 0zm0 29.455c-2.553 0-4.945-.708-6.977-1.935l-.5-.296-5.196 1.242 1.272-5.073-.325-.518A13.368 13.368 0 0 1 2.545 16C2.545 8.563 8.563 2.545 16 2.545S29.455 8.563 29.455 16 23.437 29.455 16 29.455zm7.36-10.036c-.403-.202-2.386-1.177-2.755-1.312-.369-.135-.637-.202-.906.202-.269.403-1.042 1.312-1.278 1.581-.235.269-.47.303-.874.101-.403-.202-1.701-.627-3.241-2.001-1.198-1.069-2.007-2.389-2.242-2.792-.235-.403-.025-.621.177-.822.182-.181.403-.47.605-.706.202-.235.269-.403.403-.672.135-.269.067-.504-.034-.706-.101-.202-.906-2.183-1.242-2.989-.327-.784-.66-.678-.906-.69-.235-.012-.504-.015-.773-.015s-.706.101-1.075.504c-.369.403-1.41 1.379-1.41 3.36s1.445 3.898 1.647 4.167c.202.269 2.848 4.348 6.899 6.096.964.416 1.717.665 2.303.851.968.307 1.849.264 2.546.16.777-.116 2.386-.976 2.721-1.918.336-.942.336-1.75.235-1.918-.101-.168-.37-.269-.773-.47z"/>
+        </svg>
+    </div>
+</body>
+</html>

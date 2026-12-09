@@ -38,21 +38,33 @@ function rmrf(p) {
 // 1. Backend
 run(`node "${tscBin}" -p tsconfig.json`, root);
 
-// 2. Frontend (vite build no diretório frontend)
-if (!fs.existsSync(path.join(root, 'frontend', 'node_modules'))) {
-  console.log('\n[build-app] instalando dependências do frontend...');
-  run('npm ci --include=dev', path.join(root, 'frontend'));
-}
-run('npm run build', path.join(root, 'frontend'));
+// 2. Frontend
+// Se existir standalone/index.html (versao HTML estavel para Hostinger), usa ela.
+// Isso preserva a interface original quando o frontend React estiver quebrado.
+const standaloneDir = path.join(root, 'standalone');
+const standaloneIndex = path.join(standaloneDir, 'index.html');
+if (fs.existsSync(standaloneIndex)) {
+  console.log('\n[build-app] usando frontend standalone (standalone/index.html).');
+  rmrf(publicDir);
+  copyDir(standaloneDir, publicDir);
+  console.log(`\n[build-app] standalone copiado para ${path.relative(root, publicDir)} (cont?m index.html)`);
+} else {
+  // (vite build no diretorio frontend)
+  if (!fs.existsSync(path.join(root, 'frontend', 'node_modules'))) {
+    console.log('\n[build-app] instalando dependencias do frontend...');
+    run('npm ci --include=dev', path.join(root, 'frontend'));
+  }
+  run('npm run build', path.join(root, 'frontend'));
 
-// 3. Copiar frontend buildado para dist/public
-if (!fs.existsSync(path.join(frontendDist, 'index.html'))) {
-  console.error(`\n[build-app] ERRO: index.html não gerado em ${path.relative(root, frontendDist)}`);
-  process.exit(1);
+  // 3. Copiar frontend buildado para dist/public
+  if (!fs.existsSync(path.join(frontendDist, 'index.html'))) {
+    console.error(`\n[build-app] ERRO: index.html n?o gerado em ${path.relative(root, frontendDist)}`);
+    process.exit(1);
+  }
+  rmrf(publicDir);
+  copyDir(frontendDist, publicDir);
+  console.log(`\n[build-app] frontend copiado para ${path.relative(root, publicDir)} (cont?m index.html)`);
 }
-rmrf(publicDir);
-copyDir(frontendDist, publicDir);
-console.log(`\n[build-app] frontend copiado para ${path.relative(root, publicDir)} (contém index.html)`);
 
 // 4. Garantir que dist/index.js existe
 if (!fs.existsSync(path.join(backendDist, 'index.js'))) {
