@@ -1804,9 +1804,10 @@
         // ═══════════════════════════════════════════
         // RENDERIZAR MUNICÍPIOS
         // ═══════════════════════════════════════════
-                // -------------------------------
+
+        // -----------------------------------------------------------------
         // URL POR MUNICIPIO (QR CODE / LINK DIRETO)
-        // -------------------------------
+        // -----------------------------------------------------------------
         function slugifyMunicipality(name) {
             return String(name || '')
                 .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -1819,12 +1820,13 @@
             return slugifyMunicipality(name).replace(/-/g, '');
         }
         function findMunicipalityBySlug(slug) {
-            const s = slugifyMunicipality(String(slug || '').replace(/^\//, ''));
+            const raw = String(slug || '').replace(/^\/+|\/+$/g, '');
+            const s = slugifyMunicipality(raw);
             const c = s.replace(/-/g, '');
-            if (!s) return null;
+            if (!s && !c) return null;
             return municipalities.find(function(m) {
                 const ms = slugifyMunicipality(m);
-                return ms === s || ms.replace(/-/g, '') === c;
+                return ms === s || compactMunicipality(m) === c;
             }) || null;
         }
         function getMunicipalitySlugFromLocation() {
@@ -1838,17 +1840,16 @@
             return seg;
         }
         function updateMunicipalityUrl(municipality) {
+            const found = findMunicipalityBySlug(municipality) || municipality;
+            const name = typeof found === 'string' ? found : found;
             const slug = slugifyMunicipality(municipality);
             if (!slug) return;
+            // only update for known municipalities (avoid "governo estadual..." etc)
+            if (!findMunicipalityBySlug(slug)) return;
             const desired = '/' + slug;
-            if ((window.location.pathname || '/') !== desired) {
+            const current = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+            if (current !== desired) {
                 window.history.pushState({ municipality: municipality }, '', desired + (window.location.hash || ''));
-            }
-        }
-        function clearMunicipalityUrl() {
-            const path = (window.location.pathname || '/');
-            if (path && path !== '/' && path.toLowerCase() !== '/index.html') {
-                window.history.pushState({}, '', '/' + (window.location.hash || ''));
             }
         }
         function copyMunicipalityLink(municipality, btn) {
@@ -1856,9 +1857,9 @@
             const url = window.location.origin + '/' + slug;
             const done = function(ok) {
                 if (!btn) return;
-                const old = btn.textContent;
-                btn.textContent = ok ? 'Link copiado!' : 'Copie: ' + url;
-                setTimeout(function(){ btn.textContent = old; }, 1800);
+                const oldText = btn.textContent;
+                btn.textContent = ok ? 'Link copiado!' : 'Copie o link';
+                setTimeout(function(){ btn.textContent = oldText; }, 1800);
             };
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(url).then(function(){ done(true); }).catch(function(){ window.prompt('Copie o link:', url); done(false); });
@@ -1872,15 +1873,9 @@
             const found = findMunicipalityBySlug(slug);
             if (found) {
                 currentMunicipality = found;
-                updateMunicipalityUrl(found);
-                // abre direto o fluxo de avalia??o para facilitar QR code
                 openCitizenModal(found);
             }
         }
-
-        // -------------------------------
-        // RENDERIZAR MUNIC??PIOS
-        // -------------------------------
         function renderMunicipalities() {
             const list = document.getElementById('municipalitiesList');
             list.innerHTML = '';
@@ -2611,7 +2606,6 @@
         // INICIALIZAÇÃO
         // ═══════════════════════════════════════════
         window.addEventListener('popstate', function() {
-            // Mantem suporte a navegacao do navegador em links diretos
             const slug = getMunicipalitySlugFromLocation();
             if (!slug) return;
             const found = findMunicipalityBySlug(slug);
